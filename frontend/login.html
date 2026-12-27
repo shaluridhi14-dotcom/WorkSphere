@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | WorkSphere</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-page">
+
+    <div class="login-layout">
+
+        <!-- Left Branding Panel -->
+        <section class="login-brand-panel">
+
+            <a href="index.html" class="login-brand">
+                <span class="brand-mark">W</span>
+                <span>WorkSphere</span>
+            </a>
+
+            <div class="login-brand-content">
+
+                <h1>
+                    Every project, task and team in one place.
+                </h1>
+
+                <p>
+                    Plan work, track progress and keep delivery on
+                    schedule across your organisation.
+                </p>
+
+                <div class="brand-divider"></div>
+
+                <ul class="login-highlights">
+                    <li>Role-based dashboards for admins, managers and employees</li>
+                    <li>Kanban boards with priorities and due dates</li>
+                    <li>Live view of workload and project health</li>
+                </ul>
+
+            </div>
+
+            <div class="login-brand-footer">
+                © 2026 WorkSphere · Privacy · Terms
+            </div>
+
+        </section>
+
+
+        <!-- Right Login Panel -->
+        <section class="login-form-panel">
+
+            <div class="login-card">
+
+                <div class="login-heading">
+                    <h2>Sign in</h2>
+                    <p>Use your work account to continue.</p>
+                </div>
+
+
+                <form id="loginForm">
+
+                    <!-- Email -->
+                    <div class="form-group">
+
+                        <label for="email">Work email</label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Enter your work email"
+                            autocomplete="username"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- Password -->
+                    <div class="form-group">
+
+                        <label for="password">Password</label>
+
+                        <div class="password-wrapper">
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                                aria-label="Show password"
+                            >
+                                Show
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Role Selection -->
+                    <div class="form-group">
+
+                        <label for="loginRole">Login As</label>
+
+                        <select
+                            id="loginRole"
+                            name="role"
+                            required
+                        >
+
+                            <option value="">Select Your Role</option>
+                            <option value="admin">Admin</option>
+                            <option value="manager">Manager</option>
+                            <option value="employee">Employee</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Remember and Forgot Password -->
+                    <div class="login-options">
+
+                        <label class="remember-label">
+
+                            <input
+                                type="checkbox"
+                                id="rememberMe"
+                                name="rememberMe"
+                            >
+
+                            <span>Remember me</span>
+
+                        </label>
+
+                        <a
+                            href="forgot-password.html"
+                            class="forgot-link"
+                        >
+                            Forgot password?
+                        </a>
+
+                    </div>
+
+
+                    <!-- Sign In Button -->
+                    <button
+                        type="submit"
+                        class="login-submit-btn"
+                    >
+                        Sign in
+                    </button>
+
+                    <p
+                        id="loginMessage"
+                        class="login-message"
+                        aria-live="polite"
+                    ></p>
+
+                </form>
+
+
+                <!-- Divider -->
+                <div class="login-divider">
+
+                    <span></span>
+                    <p>or</p>
+                    <span></span>
+
+                </div>
+
+
+                <!-- Single Sign On -->
+                <button
+                    type="button"
+                    class="sso-button"
+                    id="ssoButton"
+                >
+                    Continue with Single Sign On
+                </button>
+
+
+                <!-- Contact Admin -->
+                <p class="admin-contact">
+
+                    Need access?
+
+                    <a href="mailto:admin@worksphere.com">
+                        Contact your administrator
+                    </a>
+
+                </p>
+
+
+                <!-- Back to Home -->
+                <p class="back-home">
+                    <a href="index.html">← Back to Home</a>
+                </p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

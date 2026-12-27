@@ -1,0 +1,1358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | WorkSphere</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-page">
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+
+        <a href="index.html" class="dashboard-brand">
+            <span class="brand-mark">W</span>
+            <span>WorkSphere</span>
+        </a>
+
+        <div class="sidebar-profile">
+            <div class="profile-avatar">A</div>
+            <div>
+                <h4>Admin User</h4>
+                <span>Administrator</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="#overview" class="sidebar-link active" data-section="overview">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#projects" class="sidebar-link" data-section="projects">
+                <span>▤</span> Projects
+            </a>
+
+            <a href="#tasks" class="sidebar-link" data-section="tasks">
+                <span>✓</span> Tasks
+            </a>
+
+            <a href="#team" class="sidebar-link" data-section="team">
+                <span>♙</span> Team Members
+            </a>
+
+            <p class="nav-heading">MANAGEMENT</p>
+
+            <a href="#reports" class="sidebar-link" data-section="reports">
+                <span>◷</span> Reports
+            </a>
+
+            <a href="#settings" class="sidebar-link" data-section="settings">
+                <span>⚙</span> Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="login.html" class="sidebar-link logout-link">
+                <span>↪</span> Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- TOPBAR -->
+        <header class="dashboard-topbar">
+
+            <div>
+                <h2 id="pageTitle">Dashboard</h2>
+                <p>Welcome back! Here's what's happening today.</p>
+            </div>
+
+            <div class="topbar-actions">
+
+                <button class="notification-btn"
+                        id="adminNotifications"
+                        aria-label="Notifications">♧</button>
+
+                <div class="topbar-user">
+                    <div class="profile-avatar">A</div>
+                    <div>
+                        <h4>Admin User</h4>
+                        <span>Administrator</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+        <section class="dashboard-content">
+
+            <!-- ================= OVERVIEW ================= -->
+
+            <div class="dashboard-section" id="overview">
+
+                <div class="dashboard-welcome">
+
+                    <div>
+                        <h2>Overview</h2>
+                        <p>Here's a summary of your workspace.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" data-section="projects">
+                        + Create Project
+                    </button>
+
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Projects</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <h2>24</h2>
+                        <p class="stat-positive">↑ 12% <span>from last month</span></p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Employees</span>
+                            <span class="stat-icon">♙</span>
+                        </div>
+                        <h2>48</h2>
+                        <p class="stat-positive">↑ 8% <span>from last month</span></p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Active Tasks</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2>136</h2>
+                        <p class="stat-neutral">Across all projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed Tasks</span>
+                            <span class="stat-icon">✔</span>
+                        </div>
+                        <h2>89</h2>
+                        <p class="stat-positive">↑ 15% <span>this month</span></p>
+                    </div>
+
+                </div>
+
+                <!-- RECENT PROJECTS -->
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Recent Projects</h3>
+                            <p>Monitor the latest workspace projects.</p>
+                        </div>
+
+                        <a href="#projects" data-section="projects">View All</a>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Manager</th>
+                                    <th>Progress</th>
+                                    <th>Status</th>
+                                    <th>Deadline</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr>
+                                    <td><strong>Website Redesign</strong></td>
+                                    <td>John Smith</td>
+                                    <td>
+                                        <div class="progress-cell">
+                                            <div class="progress-track">
+                                                <div style="width:75%"></div>
+                                            </div>
+                                            <span>75%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge status-progress">In Progress</span></td>
+                                    <td>28 Dec 2026</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Mobile Application</strong></td>
+                                    <td>Sarah Wilson</td>
+                                    <td>
+                                        <div class="progress-cell">
+                                            <div class="progress-track">
+                                                <div style="width:45%"></div>
+                                            </div>
+                                            <span>45%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge status-progress">In Progress</span></td>
+                                    <td>10 Jan 2027</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>CRM Development</strong></td>
+                                    <td>Michael Brown</td>
+                                    <td>
+                                        <div class="progress-cell">
+                                            <div class="progress-track">
+                                                <div style="width:100%"></div>
+                                            </div>
+                                            <span>100%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge status-completed">Completed</span></td>
+                                    <td>20 Dec 2026</td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <!-- OVERVIEW BOTTOM GRID -->
+
+                <div class="dashboard-bottom-grid">
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>Task Overview</h3>
+                                <p>Current task distribution</p>
+                            </div>
+                        </div>
+
+                        <div class="task-overview-list">
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-blue"></span>
+                                <span>In Progress</span>
+                                <strong>56</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-green"></span>
+                                <span>Completed</span>
+                                <strong>89</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-orange"></span>
+                                <span>Pending</span>
+                                <strong>32</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-red"></span>
+                                <span>Overdue</span>
+                                <strong>12</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>Recent Activity</h3>
+                                <p>Latest workspace updates</p>
+                            </div>
+                        </div>
+
+                        <div class="activity-list">
+
+                            <div class="activity-item">
+                                <div class="activity-avatar">JS</div>
+                                <div>
+                                    <p><strong>John Smith</strong> created a new project.</p>
+                                    <span>10 minutes ago</span>
+                                </div>
+                            </div>
+
+                            <div class="activity-item">
+                                <div class="activity-avatar">SW</div>
+                                <div>
+                                    <p><strong>Sarah Wilson</strong> completed a task.</p>
+                                    <span>1 hour ago</span>
+                                </div>
+                            </div>
+
+                            <div class="activity-item">
+                                <div class="activity-avatar">MD</div>
+                                <div>
+                                    <p><strong>Michael Davis</strong> updated project progress.</p>
+                                    <span>3 hours ago</span>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ================= PROJECTS ================= -->
+
+            <div class="dashboard-section" id="projects" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Project Management</h2>
+                        <p>Create, assign and monitor all workspace projects.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="createProjectBtn">
+                        + Create Project
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Projects</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <h2>24</h2>
+                        <p class="stat-neutral">All workspace projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Active Projects</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2>15</h2>
+                        <p class="stat-neutral">Currently running</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed</span>
+                            <span class="stat-icon">✔</span>
+                        </div>
+                        <h2>7</h2>
+                        <p class="stat-neutral">Successfully completed</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>On Hold</span>
+                            <span class="stat-icon">Ⅱ</span>
+                        </div>
+                        <h2>2</h2>
+                        <p class="stat-neutral">Temporarily paused</p>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>All Projects</h3>
+                            <p>Manage project details and assigned managers.</p>
+                        </div>
+                    </div>
+
+                    <div class="project-filters">
+
+                        <input type="search" id="projectSearch" placeholder="Search projects...">
+
+                        <select id="projectStatusFilter">
+                            <option value="">All Status</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Planning">Planning</option>
+                            <option value="On Hold">On Hold</option>
+                        </select>
+
+                        <select id="projectPriorityFilter">
+                            <option value="">All Priorities</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="dashboard-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Manager</th>
+                                    <th>Priority</th>
+                                    <th>Progress</th>
+                                    <th>Status</th>
+                                    <th>Deadline</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="projectsTableBody">
+
+                                <tr>
+                                    <td><strong>Website Redesign</strong></td>
+                                    <td>John Smith</td>
+                                    <td><span class="status-badge high">High</span></td>
+                                    <td>
+                                        <div class="project-progress">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width:75%"></div>
+                                            </div>
+                                            <span>75%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge active">In Progress</span></td>
+                                    <td>28 Dec 2026</td>
+                                    <td>
+                                        <button class="table-action view-project">View</button>
+                                        <button class="table-action edit-project">Edit</button>
+                                        <button class="table-action delete-project">Delete</button>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Mobile Application</strong></td>
+                                    <td>Sarah Wilson</td>
+                                    <td><span class="status-badge medium">Medium</span></td>
+                                    <td>
+                                        <div class="project-progress">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width:45%"></div>
+                                            </div>
+                                            <span>45%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge active">In Progress</span></td>
+                                    <td>10 Jan 2027</td>
+                                    <td>
+                                        <button class="table-action view-project">View</button>
+                                        <button class="table-action edit-project">Edit</button>
+                                        <button class="table-action delete-project">Delete</button>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>CRM Development</strong></td>
+                                    <td>Michael Brown</td>
+                                    <td><span class="status-badge high">High</span></td>
+                                    <td>
+                                        <div class="project-progress">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width:100%"></div>
+                                            </div>
+                                            <span>100%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge completed">Completed</span></td>
+                                    <td>20 Dec 2026</td>
+                                    <td>
+                                        <button class="table-action view-project">View</button>
+                                        <button class="table-action edit-project">Edit</button>
+                                        <button class="table-action delete-project">Delete</button>
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p id="noProjectsMessage" hidden>No projects found.</p>
+
+                </div>
+
+                <!-- PROJECT MODAL -->
+
+                <div class="modal-overlay" id="projectModal" hidden>
+
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h3 id="projectModalTitle">Create New Project</h3>
+                            <button type="button" class="modal-close" id="closeProjectModal">&times;</button>
+                        </div>
+
+                        <form id="projectForm">
+
+                            <div class="form-group">
+                                <label for="projectName">Project Name</label>
+                                <input type="text" id="projectName" placeholder="Enter project name" required>
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="projectManager">Project Manager</label>
+                                    <input type="text" id="projectManager" placeholder="Manager name" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="projectDeadline">Deadline</label>
+                                    <input type="date" id="projectDeadline" required>
+                                </div>
+
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="projectPriority">Priority</label>
+                                    <select id="projectPriority" required>
+                                        <option value="">Select Priority</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="projectStatus">Status</label>
+                                    <select id="projectStatus" required>
+                                        <option value="Planning">Planning</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="On Hold">On Hold</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <div class="form-group">
+                                <label for="projectDescription">Description</label>
+                                <textarea id="projectDescription" placeholder="Enter project description"></textarea>
+                            </div>
+
+                            <div class="modal-actions">
+                                <button type="button" class="secondary-btn" id="cancelProjectBtn">Cancel</button>
+                                <button type="submit" class="primary-dashboard-btn">Save Project</button>
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ================= TASKS ================= -->
+
+            <div class="dashboard-section" id="tasks" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Task Management</h2>
+                        <p>Create, assign and monitor tasks across all projects.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="createTaskBtn" type="button">
+                        + Create Task
+                    </button>
+                </div>
+
+                <!-- TASK STATISTICS -->
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Tasks</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="totalTasksCount">0</h2>
+                        <p class="stat-neutral">Across all projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>In Progress</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2 id="inProgressTasksCount">0</h2>
+                        <p class="stat-neutral">Currently active</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed</span>
+                            <span class="stat-icon">✔</span>
+                        </div>
+                        <h2 id="completedTasksCount">0</h2>
+                        <p class="stat-neutral">Tasks completed</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Pending</span>
+                            <span class="stat-icon">!</span>
+                        </div>
+                        <h2 id="pendingTasksCount">0</h2>
+                        <p class="stat-neutral">Awaiting completion</p>
+                    </div>
+
+                </div>
+
+                <!-- KANBAN BOARD -->
+
+                <div class="dashboard-panel kanban-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Kanban Board</h3>
+                            <p>Track and manage tasks by their current status.</p>
+                        </div>
+                    </div>
+
+                    <div class="kanban-board">
+
+                        <!-- TO DO -->
+
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>To Do</h4>
+                                <span class="kanban-count" id="kanbanTodoCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="kanbanTodo"
+                                 data-status="Pending">
+                            </div>
+
+                        </div>
+
+                        <!-- IN PROGRESS -->
+
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>In Progress</h4>
+                                <span class="kanban-count" id="kanbanProgressCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="kanbanProgress"
+                                 data-status="In Progress">
+                            </div>
+
+                        </div>
+
+                        <!-- DONE -->
+
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>Done</h4>
+                                <span class="kanban-count" id="kanbanDoneCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="kanbanDone"
+                                 data-status="Completed">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <p class="kanban-note">
+                        Tasks marked On Hold remain available in the All Tasks table.
+                    </p>
+
+                </div>
+
+                <!-- ALL TASKS -->
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>All Tasks</h3>
+                            <p>Manage task assignments and track progress.</p>
+                        </div>
+                    </div>
+
+                    <!-- SEARCH AND FILTERS -->
+
+                    <div class="project-filters">
+
+                        <input type="search"
+                               id="taskSearch"
+                               placeholder="Search tasks or employees...">
+
+                        <select id="taskProjectFilter">
+                            <option value="">All Projects</option>
+                        </select>
+
+                        <select id="taskStatusFilter">
+                            <option value="">All Status</option>
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="On Hold">On Hold</option>
+                        </select>
+
+                        <select id="taskPriorityFilter">
+                            <option value="">All Priorities</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+
+                    </div>
+
+                    <!-- TASK TABLE -->
+
+                    <div class="table-responsive">
+
+                        <table class="dashboard-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Project</th>
+                                    <th>Assigned To</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="tasksTableBody"></tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p id="noTasksMessage" hidden>No tasks found.</p>
+
+                </div>
+
+                <!-- CREATE / EDIT TASK MODAL -->
+
+                <div class="modal-overlay" id="taskModal" hidden>
+
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h3 id="taskModalTitle">Create New Task</h3>
+
+                            <button type="button"
+                                    class="modal-close"
+                                    id="closeTaskModal">
+                                &times;
+                            </button>
+                        </div>
+
+                        <form id="taskForm">
+
+                            <div class="form-group">
+                                <label for="taskName">Task Title</label>
+                                <input type="text"
+                                       id="taskName"
+                                       placeholder="Enter task title"
+                                       required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="taskDescription">Description</label>
+                                <textarea id="taskDescription"
+                                          placeholder="Describe the task"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="taskProject">Select Project</label>
+                                <select id="taskProject" required>
+                                    <option value="">Select Project</option>
+                                </select>
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="taskAssignee">Assign To</label>
+                                    <select id="taskAssignee" required>
+                                        <option value="">Select Employee</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="taskDueDate">Due Date</label>
+                                    <input type="date" id="taskDueDate" required>
+                                </div>
+
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="taskPriority">Priority</label>
+                                    <select id="taskPriority" required>
+                                        <option value="">Select Priority</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="taskStatus">Status</label>
+                                    <select id="taskStatus" required>
+                                        <option value="Pending">Pending</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="On Hold">On Hold</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <div class="modal-actions">
+
+                                <button type="button"
+                                        class="secondary-btn"
+                                        id="cancelTaskBtn">
+                                    Cancel
+                                </button>
+
+                                <button type="submit" class="primary-dashboard-btn">
+                                    Save Task
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ================= TEAM MEMBERS ================= -->
+
+            <div class="dashboard-section" id="team" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Team Members</h2>
+                        <p>Manage employees and project managers in your workspace.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="addMemberBtn" type="button">
+                        + Add Member
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Members</span>
+                            <span class="stat-icon">♙</span>
+                        </div>
+                        <h2 id="totalMembersCount">0</h2>
+                        <p class="stat-neutral">Registered users</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Managers</span>
+                            <span class="stat-icon">♟</span>
+                        </div>
+                        <h2 id="totalManagersCount">0</h2>
+                        <p class="stat-neutral">Project managers</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Employees</span>
+                            <span class="stat-icon">♙</span>
+                        </div>
+                        <h2 id="totalEmployeesCount">0</h2>
+                        <p class="stat-neutral">Team employees</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Active Members</span>
+                            <span class="stat-icon">✔</span>
+                        </div>
+                        <h2 id="activeMembersCount">0</h2>
+                        <p class="stat-neutral">Currently active</p>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>All Team Members</h3>
+                            <p>View and manage workspace users.</p>
+                        </div>
+                    </div>
+
+                    <div class="project-filters">
+
+                        <input type="search" id="memberSearch" placeholder="Search members...">
+
+                        <select id="memberRoleFilter">
+                            <option value="">All Roles</option>
+                            <option value="Manager">Manager</option>
+                            <option value="Employee">Employee</option>
+                        </select>
+
+                        <select id="memberStatusFilter">
+                            <option value="">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="dashboard-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Assigned Projects</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="membersTableBody"></tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p id="noMembersMessage" hidden>No team members found.</p>
+
+                </div>
+
+                <!-- MEMBER MODAL -->
+
+                <div class="modal-overlay" id="memberModal" hidden>
+
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h3 id="memberModalTitle">Add Team Member</h3>
+                            <button type="button" class="modal-close" id="closeMemberModal">&times;</button>
+                        </div>
+
+                        <form id="memberForm">
+
+                            <div class="form-group">
+                                <label for="memberName">Full Name</label>
+                                <input type="text" id="memberName" placeholder="Enter full name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="memberEmail">Email Address</label>
+                                <input type="email" id="memberEmail" placeholder="Enter email address" required>
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="memberRole">Role</label>
+                                    <select id="memberRole" required>
+                                        <option value="">Select Role</option>
+                                        <option value="Manager">Manager</option>
+                                        <option value="Employee">Employee</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="memberStatus">Status</label>
+                                    <select id="memberStatus" required>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <div class="form-group">
+                                <label for="memberProjects">Assigned Projects</label>
+                                <input type="number" id="memberProjects" min="0" value="0" required>
+                            </div>
+
+                            <div class="modal-actions">
+                                <button type="button" class="secondary-btn" id="cancelMemberBtn">Cancel</button>
+                                <button type="submit" class="primary-dashboard-btn">Save Member</button>
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ================= REPORTS ================= -->
+
+            <section class="dashboard-section" id="reports" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Reports & Analytics</h2>
+                        <p>Track project performance and team productivity.</p>
+                    </div>
+
+                    <button class="btn btn-primary" id="refreshReportsBtn">
+                        Refresh Reports
+                    </button>
+                </div>
+
+                <!-- REPORT STATS -->
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p>Total Projects</p>
+                            <h2 id="reportTotalProjects">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p>Active Projects</p>
+                            <h2 id="reportActiveProjects">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p>Task Completion Rate</p>
+                            <h2 id="reportTaskCompletion">0%</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p>Overdue Tasks</p>
+                            <h2 id="reportOverdueTasks">0</h2>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- PROJECT PERFORMANCE -->
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Project Performance</h3>
+                            <p>Project-wise task completion overview</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Manager</th>
+                                    <th>Total Tasks</th>
+                                    <th>Completed</th>
+                                    <th>Progress</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="reportsTableBody"></tbody>
+                        </table>
+
+                    </div>
+
+                    <p id="noReportsMessage" hidden>
+                        No project data available yet.
+                    </p>
+
+                </div>
+
+                <!-- TASK STATUS ANALYTICS -->
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Task Status Analytics</h3>
+                            <p>Visual overview of task distribution</p>
+                        </div>
+                    </div>
+
+                    <div class="analytics-chart">
+
+                        <div class="chart-row">
+                            <div class="chart-label">
+                                <span>Pending</span>
+                                <strong id="chartPendingCount">0</strong>
+                            </div>
+                            <div class="chart-track">
+                                <div class="chart-bar pending-bar" id="chartPendingBar"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-row">
+                            <div class="chart-label">
+                                <span>In Progress</span>
+                                <strong id="chartProgressCount">0</strong>
+                            </div>
+                            <div class="chart-track">
+                                <div class="chart-bar progress-bar" id="chartProgressBar"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-row">
+                            <div class="chart-label">
+                                <span>Completed</span>
+                                <strong id="chartCompletedCount">0</strong>
+                            </div>
+                            <div class="chart-track">
+                                <div class="chart-bar completed-bar" id="chartCompletedBar"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- TASK SUMMARY -->
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Task Summary</h3>
+                            <p>Current distribution of tasks by status</p>
+                        </div>
+                    </div>
+
+                    <div class="report-summary-grid">
+
+                        <div class="report-summary-item">
+                            <p>Pending Tasks</p>
+                            <h3 id="reportPendingTasks">0</h3>
+                        </div>
+
+                        <div class="report-summary-item">
+                            <p>In Progress Tasks</p>
+                            <h3 id="reportInProgressTasks">0</h3>
+                        </div>
+
+                        <div class="report-summary-item">
+                            <p>Completed Tasks</p>
+                            <h3 id="reportCompletedTasks">0</h3>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- ================= SETTINGS ================= -->
+
+            <section class="dashboard-section" id="settings" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Settings</h2>
+                        <p>Manage your account and workspace preferences.</p>
+                    </div>
+                </div>
+
+                <!-- PROFILE SETTINGS -->
+
+                <div class="content-card settings-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Profile Settings</h3>
+                            <p>Update your administrator information.</p>
+                        </div>
+                    </div>
+
+                    <form id="adminSettingsForm">
+
+                        <div class="settings-form-grid">
+
+                            <div class="form-group">
+                                <label for="adminName">Full Name</label>
+                                <input type="text" id="adminName" placeholder="Enter your name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="adminEmail">Email Address</label>
+                                <input type="email" id="adminEmail" placeholder="Enter your email" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="adminRole">Role</label>
+                                <input type="text" id="adminRole" value="Administrator" disabled>
+                            </div>
+
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="saveAdminSettings">
+                            Save Profile
+                        </button>
+
+                    </form>
+
+                </div>
+
+                <!-- WORKSPACE SETTINGS -->
+
+                <div class="content-card settings-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Workspace Preferences</h3>
+                            <p>Configure your workspace details.</p>
+                        </div>
+                    </div>
+
+                    <form id="workspaceSettingsForm">
+
+                        <div class="settings-form-grid">
+
+                            <div class="form-group">
+                                <label for="workspaceName">Workspace Name</label>
+                                <input type="text" id="workspaceName" value="WorkSphere">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="workspaceTimezone">Timezone</label>
+                                <select id="workspaceTimezone">
+                                    <option value="Asia/Kolkata">India Standard Time (IST)</option>
+                                    <option value="UTC">UTC</option>
+                                    <option value="Asia/Dubai">Dubai</option>
+                                    <option value="Europe/London">London</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Save Preferences
+                        </button>
+
+                    </form>
+
+                </div>
+
+                <!-- NOTIFICATION SETTINGS -->
+
+                <div class="content-card settings-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Notification Preferences</h3>
+                            <p>Choose which updates you want to receive.</p>
+                        </div>
+                    </div>
+
+                    <form id="notificationSettingsForm">
+
+                        <div class="notification-setting">
+                            <div>
+                                <h4>Project Updates</h4>
+                                <p>Receive notifications about project changes.</p>
+                            </div>
+                            <input type="checkbox" id="projectNotifications" checked>
+                        </div>
+
+                        <div class="notification-setting">
+                            <div>
+                                <h4>Task Updates</h4>
+                                <p>Get notified about task assignments and progress.</p>
+                            </div>
+                            <input type="checkbox" id="taskNotifications" checked>
+                        </div>
+
+                        <div class="notification-setting">
+                            <div>
+                                <h4>Team Updates</h4>
+                                <p>Receive updates about team members.</p>
+                            </div>
+                            <input type="checkbox" id="teamNotifications" checked>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Save Notifications
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+        </section>
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            © 2026 WorkSphere. All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+<script src="admin-dashboard.js"></script>
+
+</body>
+</html>

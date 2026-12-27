@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkSphere | Project Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <header class="site-header">
+        <div class="container navbar">
+
+            <a href="#home" class="brand">
+                <span class="brand-mark">W</span>
+                <span>WorkSphere</span>
+            </a>
+
+            <button class="menu-toggle" id="menuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="nav-links" id="primaryNav">
+                <a href="#about">About</a>
+                <a href="#features">Features</a>
+                <a href="#why-worksphere">Why WorkSphere?</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="login.html" class="button button-outline-light">Sign In</a>
+                <a href="register.html" class="button button-light">Create Account</a>
+            </div>
+
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Hero Section -->
+        <section class="hero section-muted" id="home">
+            <div class="container hero-grid">
+
+                <div class="hero-copy">
+                    <h1>Every project, task and team in one place.</h1>
+
+                    <p class="hero-description">
+                        WorkSphere is an enterprise project and task
+                        management system for admins, managers and employees.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="register.html" class="button button-primary">
+                            Create Account
+                        </a>
+
+                        <a href="login.html" class="button button-outline-dark">
+                            Sign In
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Kanban Board Preview -->
+                <div class="board-wrap">
+                    <div class="board">
+
+                        <div class="board-column">
+                            <h2>To Do</h2>
+                            <article class="task-card">
+                                Prepare user<br>training guide
+                            </article>
+                            <article class="task-card">
+                                Write migration<br>test cases
+                            </article>
+                        </div>
+
+                        <div class="board-column">
+                            <h2>In Progress</h2>
+                            <article class="task-card">
+                                Map legacy<br>contact fields
+                            </article>
+                            <article class="task-card">
+                                Build lead import<br>API
+                            </article>
+                        </div>
+
+                        <div class="board-column">
+                            <h2>Done</h2>
+                            <article class="task-card">
+                                Set up staging<br>environment
+                            </article>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section class="about-section" id="about">
+            <div class="container about-content">
+
+                <h2>Keep your whole team on the same page</h2>
+
+                <p>
+                    Managers plan projects and assign work, employees see
+                    what to do next, and admins keep users and teams organised.
+                    Everyone works from the same up-to-date information,
+                    so collaboration is simpler and fewer deadlines slip.
+                </p>
+
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="features-section section-muted" id="features">
+            <div class="container">
+
+                <h2>Key features</h2>
+
+                <div class="feature-grid">
+
+                    <article class="feature-card">
+                        <h3>Project Management</h3>
+                        <p>
+                            Create projects, give each one a manager and
+                            a team, and set clear deadlines.
+                        </p>
+                    </article>
+
+                    <article class="feature-card">
+                        <h3>Task Assignment</h3>
+                        <p>
+                            Assign tasks to the right people with
+                            a priority and a due date.
+                        </p>
+                    </article>
+
+                    <article class="feature-card">
+                        <h3>Team Collaboration</h3>
+                        <p>
+                            Organise people into teams that share projects
+                            and see who is doing what.
+                        </p>
+                    </article>
+
+                    <article class="feature-card">
+                        <h3>Progress Tracking</h3>
+                        <p>
+                            Follow tasks from To Do to Done and
+                            spot delays early.
+                        </p>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Why WorkSphere Section -->
+        <section class="why-section" id="why-worksphere">
+            <div class="container">
+
+                <h2>Why WorkSphere?</h2>
+
+                <div class="benefit-grid">
+
+                    <article class="benefit-item">
+                        <h3>A view for every role</h3>
+                        <p>
+                            Admins, managers and employees each get
+                            a dashboard that fits their work.
+                        </p>
+                    </article>
+
+                    <article class="benefit-item">
+                        <h3>Clear ownership</h3>
+                        <p>
+                            Every task has a status, a priority
+                            and a person responsible for it.
+                        </p>
+                    </article>
+
+                    <article class="benefit-item">
+                        <h3>Visual planning</h3>
+                        <p>
+                            A Kanban board shows the state of work
+                            at a glance.
+                        </p>
+                    </article>
+
+                    <article class="benefit-item">
+                        <h3>One source of truth</h3>
+                        <p>
+                            Projects, tasks and teams stay together
+                            instead of in scattered files.
+                        </p>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta-section">
+            <div class="container cta-content">
+
+                <h2>Ready to organise your team's work?</h2>
+
+                <p>
+                    Get your projects, tasks and people moving
+                    in the same direction.
+                </p>
+
+                <a href="register.html" class="button button-light">
+                    Get Started
+                </a>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-content">
+
+            <p>
+                <strong>WorkSphere</strong> –
+                Enterprise Project &amp; Task Management System
+            </p>
+
+            <p>© 2026 WorkSphere. All rights reserved.</p>
+
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

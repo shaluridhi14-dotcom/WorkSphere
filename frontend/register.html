@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | WorkSphere</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-page">
+
+    <div class="register-layout">
+
+        <!-- Left Branding Panel -->
+        <section class="login-brand-panel">
+
+            <a href="index.html" class="login-brand">
+                <span class="brand-mark">W</span>
+                <span>WorkSphere</span>
+            </a>
+
+            <div class="login-brand-content">
+
+                <h1>Bring your team and projects together.</h1>
+
+                <p>
+                    Create your WorkSphere account and experience
+                    a simpler way to manage projects, assign tasks
+                    and collaborate with your team.
+                </p>
+
+                <div class="brand-divider"></div>
+
+                <ul class="login-highlights">
+                    <li>Manage projects from one place</li>
+                    <li>Assign tasks and track progress</li>
+                    <li>Collaborate with your team efficiently</li>
+                </ul>
+
+            </div>
+
+            <div class="login-brand-footer">
+                © 2026 WorkSphere · Privacy · Terms
+            </div>
+
+        </section>
+
+
+        <!-- Registration Form Panel -->
+        <section class="register-form-panel">
+
+            <div class="register-card">
+
+                <div class="register-heading">
+                    <h2>Create your account</h2>
+
+                    <p>
+                        Enter your details to get started with WorkSphere.
+                    </p>
+                </div>
+
+
+                <form id="registerForm">
+
+                    <!-- Full Name -->
+                    <div class="form-group">
+
+                        <label for="fullName">Full Name</label>
+
+                        <input
+                            type="text"
+                            id="fullName"
+                            name="fullName"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- Work Email -->
+                    <div class="form-group">
+
+                        <label for="registerEmail">Work Email</label>
+
+                        <input
+                            type="email"
+                            id="registerEmail"
+                            name="email"
+                            placeholder="name@company.com"
+                            autocomplete="email"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- Role Selection -->
+                    <div class="form-group">
+
+                        <label for="userRole">Select Role</label>
+
+                        <select
+                            id="userRole"
+                            name="role"
+                            required
+                        >
+                            <option value="">Choose your role</option>
+                            <option value="admin">Admin</option>
+                            <option value="manager">Manager</option>
+                            <option value="employee">Employee</option>
+                        </select>
+
+                    </div>
+
+
+                    <!-- Password -->
+                    <div class="form-group">
+
+                        <label for="registerPassword">Password</label>
+
+                        <div class="password-wrapper">
+
+                            <input
+                                type="password"
+                                id="registerPassword"
+                                name="password"
+                                placeholder="Create a strong password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                data-toggle="registerPassword"
+                                aria-label="Show password"
+                            >
+                                Show
+                            </button>
+
+                        </div>
+
+
+                        <!-- Password Strength Indicator -->
+                        <div class="password-strength">
+
+                            <div class="strength-track">
+                                <div id="strengthBar"></div>
+                            </div>
+
+                            <span id="strengthText">
+                                Password strength
+                            </span>
+
+                        </div>
+
+
+                        <!-- Password Requirements -->
+                        <div class="password-rules">
+
+                            <p id="lengthRule">
+                                ✗ At least 8 characters
+                            </p>
+
+                            <p id="upperRule">
+                                ✗ One uppercase letter
+                            </p>
+
+                            <p id="lowerRule">
+                                ✗ One lowercase letter
+                            </p>
+
+                            <p id="numberRule">
+                                ✗ One number
+                            </p>
+
+                            <p id="specialRule">
+                                ✗ One special character
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Confirm Password -->
+                    <div class="form-group">
+
+                        <label for="confirmPassword">
+                            Confirm Password
+                        </label>
+
+                        <div class="password-wrapper">
+
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                name="confirmPassword"
+                                placeholder="Re-enter your password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                data-toggle="confirmPassword"
+                                aria-label="Show password"
+                            >
+                                Show
+                            </button>
+
+                        </div>
+
+                        <p
+                            id="matchMessage"
+                            class="match-message"
+                            aria-live="polite"
+                        ></p>
+
+                    </div>
+
+
+                    <!-- Terms and Conditions -->
+                    <div class="register-terms">
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="terms"
+                                name="terms"
+                                required
+                            >
+
+                            <span>
+                                I agree to the Terms &amp; Conditions
+                                and Privacy Policy.
+                            </span>
+
+                        </label>
+
+                    </div>
+
+
+                    <!-- Create Account Button -->
+                    <button
+                        type="submit"
+                        class="login-submit-btn"
+                    >
+                        Create Account
+                    </button>
+
+
+                    <!-- Form Message -->
+                    <p
+                        id="registerMessage"
+                        class="register-message"
+                        aria-live="polite"
+                    ></p>
+
+                </form>
+
+
+                <!-- Sign In Link -->
+                <div class="register-footer">
+
+                    Already have an account?
+
+                    <a href="login.html">Sign In</a>
+
+                </div>
+
+
+                <!-- Back to Home -->
+                <p class="back-home">
+                    <a href="index.html">← Back to Home</a>
+                </p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>

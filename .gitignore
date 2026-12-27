@@ -17,3 +17,6 @@ staticfiles/
 # System files
 .DS_Store
 Thumbs.db
+
+# Microsoft Word temporary files
+~$*

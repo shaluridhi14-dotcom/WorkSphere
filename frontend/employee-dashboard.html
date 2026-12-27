@@ -1,0 +1,676 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard | WorkSphere</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+
+        <a href="index.html" class="dashboard-brand">
+            <span class="brand-mark">W</span>
+            <span>WorkSphere</span>
+        </a>
+
+        <div class="sidebar-profile">
+            <div class="profile-avatar">E</div>
+            <div>
+                <h4 id="employeeSidebarName">Employee User</h4>
+                <span>Team Member</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="#" class="sidebar-link active" data-section="overview">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="tasks">
+                <span>✓</span> My Tasks
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="projects">
+                <span>▤</span> My Projects
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="deadlines">
+                <span>◷</span> My Deadlines
+            </a>
+
+            <p class="nav-heading">WORKSPACE</p>
+
+            <a href="#" class="sidebar-link" data-section="team">
+                <span>♙</span> Team Members
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="activity">
+                <span>▧</span> Activity
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="reports">
+                <span>◔</span> Reports
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="settings">
+                <span>⚙</span> Settings
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="login.html" class="sidebar-link logout-link">
+                <span>↪</span> Logout
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- TOPBAR -->
+        <header class="dashboard-topbar">
+
+            <div>
+                <h2>Employee Dashboard</h2>
+                <p>Manage your tasks and track your progress.</p>
+            </div>
+
+            <div class="topbar-actions">
+
+                <button class="notification-btn" aria-label="Notifications">♧</button>
+
+                <div class="topbar-user">
+                    <div class="profile-avatar">E</div>
+                    <div>
+                        <h4 id="employeeTopbarName">Employee User</h4>
+                        <span>Team Member</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <section class="dashboard-content">
+
+            <!-- OVERVIEW -->
+            <section class="dashboard-section" id="overview">
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>My Workspace</h2>
+                        <p>Here's what's happening with your tasks today.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="employeeViewTasksBtn">
+                        View My Tasks
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Assigned Tasks</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <h2 id="employeeTotalTasks">0</h2>
+                        <p class="stat-neutral">Total assigned to you</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>In Progress</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2 id="employeeProgressTasks">0</h2>
+                        <p class="stat-neutral">Currently working on</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed Tasks</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="employeeCompletedTasks">0</h2>
+                        <p class="stat-positive" id="employeeCompletionRate">0% completion rate</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Overdue Tasks</span>
+                            <span class="stat-icon">!</span>
+                        </div>
+                        <h2 id="employeeOverdueTasks">0</h2>
+                        <p class="stat-neutral">Needs your attention</p>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>My Assigned Tasks</h3>
+                            <p>Your latest assigned tasks.</p>
+                        </div>
+                        <a href="#" data-goto-section="tasks">View All</a>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Name</th>
+                                    <th>Project</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeOverviewTasksTable"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="employeeOverviewEmpty" hidden>No tasks assigned yet.</p>
+
+                </div>
+
+                <div class="dashboard-bottom-grid">
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>My Progress</h3>
+                                <p>Your current task distribution.</p>
+                            </div>
+                        </div>
+
+                        <div class="task-overview-list">
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-blue"></span>
+                                <span>In Progress</span>
+                                <strong id="employeeProgressCount">0</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-green"></span>
+                                <span>Completed</span>
+                                <strong id="employeeCompletedCount">0</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-orange"></span>
+                                <span>Pending</span>
+                                <strong id="employeePendingCount">0</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>Upcoming Deadlines</h3>
+                                <p>Your upcoming task deadlines.</p>
+                            </div>
+                            <a href="#" data-goto-section="deadlines">View All</a>
+                        </div>
+
+                        <div class="activity-list" id="employeeUpcomingDeadlines"></div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- MY TASKS -->
+            <section class="dashboard-section" id="tasks" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>My Tasks</h2>
+                        <p>View and update the tasks assigned to you.</p>
+                    </div>
+                </div>
+
+
+                <!-- EMPLOYEE KANBAN BOARD -->
+                <div class="dashboard-panel kanban-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>My Task Board</h3>
+                            <p>Drag and drop your tasks to update their progress.</p>
+                        </div>
+                    </div>
+
+                    <div class="kanban-board">
+
+                        <!-- TO DO -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>To Do</h4>
+                                <span id="employeeKanbanTodoCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="employeeKanbanTodo"
+                                 data-status="Pending">
+                            </div>
+
+                        </div>
+
+
+                        <!-- IN PROGRESS -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>In Progress</h4>
+                                <span id="employeeKanbanProgressCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="employeeKanbanProgress"
+                                 data-status="In Progress">
+                            </div>
+
+                        </div>
+
+
+                        <!-- DONE -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>Done</h4>
+                                <span id="employeeKanbanDoneCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="employeeKanbanDone"
+                                 data-status="Completed">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- TASK TABLE -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Assigned Tasks</h3>
+                            <p>Manage your task progress.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Project</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeTasksTable"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="employeeTasksEmpty" hidden>No tasks assigned to you.</p>
+
+                </div>
+
+            </section>
+
+
+            <!-- MY PROJECTS -->
+            <section class="dashboard-section" id="projects" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>My Projects</h2>
+                        <p>Projects in which you are participating.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Assigned Projects</h3>
+                            <p>View project details and progress.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Manager</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Deadline</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeProjectsTable"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="employeeProjectsEmpty" hidden>No projects assigned yet.</p>
+
+                </div>
+
+            </section>
+
+
+            <!-- DEADLINES -->
+            <section class="dashboard-section" id="deadlines" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>My Deadlines</h2>
+                        <p>Keep track of your upcoming and overdue tasks.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Task Deadlines</h3>
+                            <p>All your assigned task deadlines.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Name</th>
+                                    <th>Project</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeDeadlinesTable"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="employeeDeadlinesEmpty" hidden>No deadlines available.</p>
+
+                </div>
+
+            </section>
+
+
+            <!-- TEAM -->
+            <section class="dashboard-section" id="team" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Team Members</h2>
+                        <p>People working in your workspace.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>My Team</h3>
+                            <p>View your workspace team members.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeTeamTable"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="employeeTeamEmpty" hidden>No team members available.</p>
+
+                </div>
+
+            </section>
+
+
+            <!-- ACTIVITY -->
+            <section class="dashboard-section" id="activity" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Activity</h2>
+                        <p>Stay updated with your task activity.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Recent Activity</h3>
+                            <p>Your recent task updates.</p>
+                        </div>
+                    </div>
+
+                    <div class="activity-list" id="employeeActivityList"></div>
+
+                    <p id="employeeActivityEmpty" hidden>No recent activity available.</p>
+
+                </div>
+
+            </section>
+
+
+            <!-- REPORTS -->
+            <section class="dashboard-section" id="reports" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Reports & Analytics</h2>
+                        <p>Track your task performance and overall progress.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Tasks</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <h2 id="employeeReportTotalTasks">0</h2>
+                        <p class="stat-neutral">Tasks assigned to you</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Pending Tasks</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2 id="employeeReportPending">0</h2>
+                        <p class="stat-neutral">Tasks waiting to start</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>In Progress</span>
+                            <span class="stat-icon">↻</span>
+                        </div>
+                        <h2 id="employeeReportProgress">0</h2>
+                        <p class="stat-neutral">Currently in progress</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="employeeReportCompleted">0</h2>
+                        <p class="stat-positive">Successfully completed</p>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Task Distribution</h3>
+                            <p>Visual breakdown of your assigned tasks.</p>
+                        </div>
+                    </div>
+
+                    <div id="employeeTaskPieChart"
+                         style="min-height:280px; display:flex; align-items:center; justify-content:center;">
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- SETTINGS -->
+            <section class="dashboard-section" id="settings" hidden>
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Settings</h2>
+                        <p>Manage your profile and preferences.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Profile Settings</h3>
+                            <p>Update your personal information.</p>
+                        </div>
+                    </div>
+
+                    <form id="employeeProfileForm">
+
+                        <div class="form-group">
+                            <label for="employeeProfileName">Full Name</label>
+                            <input type="text" id="employeeProfileName" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="employeeProfileEmail">Email Address</label>
+                            <input type="email" id="employeeProfileEmail" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="employeeProfileRole">Role</label>
+                            <input type="text" id="employeeProfileRole" value="Employee" readonly>
+                        </div>
+
+                        <button type="submit" class="primary-dashboard-btn">
+                            Save Profile
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Notification Preferences</h3>
+                            <p>Choose which notifications you want to receive.</p>
+                        </div>
+                    </div>
+
+                    <form id="employeeNotificationForm">
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="employeeTaskNotifications" checked>
+                                Task assignment and updates
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="employeeDeadlineNotifications" checked>
+                                Upcoming deadline reminders
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="employeeTeamNotifications" checked>
+                                Team activity notifications
+                            </label>
+                        </div>
+
+                        <button type="submit" class="primary-dashboard-btn">
+                            Save Preferences
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+        </section>
+
+
+        <footer class="dashboard-footer">
+            © 2026 WorkSphere. All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+<script src="employee-dashboard.js"></script>
+
+</body>
+</html>

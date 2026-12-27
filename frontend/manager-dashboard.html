@@ -1,0 +1,850 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard | WorkSphere</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+
+        <a href="index.html" class="dashboard-brand">
+            <span class="brand-mark">W</span>
+            <span>WorkSphere</span>
+        </a>
+
+        <div class="sidebar-profile">
+            <div class="profile-avatar">M</div>
+            <div>
+                <h4>Manager User</h4>
+                <span>Project Manager</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="#" class="sidebar-link active" data-section="overview">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="projects">
+                <span>▤</span> My Projects
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="tasks">
+                <span>✓</span> Task Management
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="deadlines">
+                <span>◷</span> Deadlines
+            </a>
+
+            <p class="nav-heading">WORKSPACE</p>
+
+            <a href="#" class="sidebar-link" data-section="team">
+                <span>♙</span> Team Members
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="reports">
+                <span>▧</span> Reports
+            </a>
+
+            <a href="#" class="sidebar-link" data-section="settings">
+                <span>⚙</span> Settings
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="login.html" class="sidebar-link logout-link">
+                <span>↪</span> Logout
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+
+        <!-- Topbar -->
+        <header class="dashboard-topbar">
+
+            <div>
+                <h2>Manager Dashboard</h2>
+                <p>Manage projects, monitor tasks and lead your team.</p>
+            </div>
+
+            <div class="topbar-actions">
+
+                <button class="notification-btn" aria-label="Notifications">
+                    ♧
+                </button>
+
+                <div class="topbar-user">
+                    <div class="profile-avatar">M</div>
+                    <div>
+                        <h4>Manager User</h4>
+                        <span>Project Manager</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- Dashboard Content -->
+        <div class="dashboard-content">
+
+
+            <!-- 1. OVERVIEW -->
+            <section class="dashboard-section" id="overview">
+
+                <div class="dashboard-welcome">
+                    <div>
+                        <h2>Team Overview</h2>
+                        <p>Here's an overview of your team's performance and progress.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="assignTaskBtn">
+                        Assign New Task
+                    </button>
+                </div>
+
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Active Projects</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <h2 id="managerActiveProjects">0</h2>
+                        <p class="stat-neutral">Currently running projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Tasks</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="managerTotalTasks">0</h2>
+                        <p class="stat-neutral">Across your projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Team Members</span>
+                            <span class="stat-icon">♙</span>
+                        </div>
+                        <h2 id="managerTeamMembers">0</h2>
+                        <p class="stat-neutral">Working in your team</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Pending Tasks</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2 id="managerPendingTasks">0</h2>
+                        <p class="stat-neutral">Awaiting completion</p>
+                    </div>
+
+                </div>
+
+
+                <!-- Project Overview -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>My Project Overview</h3>
+                            <p>Monitor the progress of your assigned projects.</p>
+                        </div>
+
+                        <a href="#" data-goto-section="projects">View All</a>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Manager</th>
+                                    <th>Progress</th>
+                                    <th>Status</th>
+                                    <th>Deadline</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerOverviewProjects">
+                                <tr>
+                                    <td colspan="5">Loading projects...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Bottom Sections -->
+                <div class="dashboard-bottom-grid">
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>Task Overview</h3>
+                                <p>Current status of team tasks.</p>
+                            </div>
+                        </div>
+
+                        <div class="task-overview-list">
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-blue"></span>
+                                <span>In Progress</span>
+                                <strong id="managerInProgressCount">0</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-green"></span>
+                                <span>Completed</span>
+                                <strong id="managerCompletedCount">0</strong>
+                            </div>
+
+                            <div class="task-overview-item">
+                                <span class="task-dot dot-orange"></span>
+                                <span>Pending</span>
+                                <strong id="managerPendingCount">0</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="dashboard-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <h3>Recent Team Activity</h3>
+                                <p>Latest updates from your team.</p>
+                            </div>
+                        </div>
+
+                        <div class="activity-list" id="managerRecentActivity">
+                            <p>No recent activity available.</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 2. MY PROJECTS -->
+            <section class="dashboard-section" id="projects" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>My Projects</h2>
+                        <p>View and monitor projects assigned to you.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Assigned Projects</h3>
+                            <p>Project details and current progress.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Deadline</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerProjectsTable">
+                                <tr>
+                                    <td colspan="5">Loading projects...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 3. TASK MANAGEMENT -->
+            <section class="dashboard-section" id="tasks" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Task Management</h2>
+                        <p>Assign tasks and monitor your team's work.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="openTaskFormBtn">
+                        + Assign New Task
+                    </button>
+                </div>
+
+
+                <!-- Task Form -->
+                <div class="dashboard-panel" id="managerTaskFormPanel" hidden>
+
+                    <div class="panel-header">
+                        <div>
+                            <h3 id="managerTaskFormTitle">Assign New Task</h3>
+                            <p>Create a task for one of your assigned projects.</p>
+                        </div>
+                    </div>
+
+                    <form id="managerTaskForm">
+
+                        <input type="hidden" id="managerTaskEditIndex">
+
+                        <div class="form-group">
+                            <label for="managerTaskName">Task Name</label>
+                            <input type="text" id="managerTaskName"
+                                   placeholder="Enter task name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskDescription">Description</label>
+                            <textarea id="managerTaskDescription"
+                                      placeholder="Describe the task"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskProject">Project</label>
+                            <select id="managerTaskProject" required>
+                                <option value="">Select Project</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskAssignee">Assign To</label>
+                            <select id="managerTaskAssignee" required>
+                                <option value="">Select Team Member</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskPriority">Priority</label>
+                            <select id="managerTaskPriority" required>
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskStatus">Status</label>
+                            <select id="managerTaskStatus" required>
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerTaskDueDate">Due Date</label>
+                            <input type="date" id="managerTaskDueDate" required>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-dashboard-btn">
+                                Save Task
+                            </button>
+
+                            <button type="button" id="cancelManagerTaskBtn">
+                                Cancel
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+
+
+                <!-- MANAGER KANBAN BOARD -->
+                <div class="dashboard-panel kanban-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Kanban Board</h3>
+                            <p>Track tasks across your assigned projects.</p>
+                        </div>
+                    </div>
+
+                    <div class="kanban-board">
+
+                        <!-- TO DO -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>To Do</h4>
+                                <span class="kanban-count" id="managerKanbanTodoCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="managerKanbanTodo"
+                                 data-status="Pending">
+                            </div>
+
+                        </div>
+
+
+                        <!-- IN PROGRESS -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>In Progress</h4>
+                                <span class="kanban-count" id="managerKanbanProgressCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="managerKanbanProgress"
+                                 data-status="In Progress">
+                            </div>
+
+                        </div>
+
+
+                        <!-- DONE -->
+                        <div class="kanban-column">
+
+                            <div class="kanban-column-header">
+                                <h4>Done</h4>
+                                <span class="kanban-count" id="managerKanbanDoneCount">0</span>
+                            </div>
+
+                            <div class="kanban-cards"
+                                 id="managerKanbanDone"
+                                 data-status="Completed">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <p class="kanban-note">
+                        Drag and drop tasks to update their status.
+                    </p>
+
+                </div>
+
+
+                <!-- Tasks Table -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Project Tasks</h3>
+                            <p>Manage tasks across your assigned projects.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Name</th>
+                                    <th>Project</th>
+                                    <th>Assigned To</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerTasksTable">
+                                <tr>
+                                    <td colspan="7">Loading tasks...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 4. DEADLINES -->
+            <section class="dashboard-section" id="deadlines" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Deadlines</h2>
+                        <p>Track upcoming and overdue team tasks.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Task Deadlines</h3>
+                            <p>Stay updated with your team's pending work.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Name</th>
+                                    <th>Project</th>
+                                    <th>Assigned To</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerDeadlinesTable">
+                                <tr>
+                                    <td colspan="5">Loading deadlines...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 5. TEAM MEMBERS -->
+            <section class="dashboard-section" id="team" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Team Members</h2>
+                        <p>View your team and monitor individual assignments.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>My Team</h3>
+                            <p>Team member details and assigned work.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Member Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Assigned Tasks</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerTeamTable">
+                                <tr>
+                                    <td colspan="5">Loading team members...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 6. REPORTS -->
+            <section class="dashboard-section" id="reports" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Reports & Analytics</h2>
+                        <p>Analyze project progress and team performance.</p>
+                    </div>
+
+                    <button class="primary-dashboard-btn" id="refreshManagerReports">
+                        Refresh Reports
+                    </button>
+                </div>
+
+
+                <!-- Report Statistics -->
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Total Tasks</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="managerReportTotalTasks">0</h2>
+                        <p class="stat-neutral">Tasks in your projects</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Completed Tasks</span>
+                            <span class="stat-icon">✔</span>
+                        </div>
+                        <h2 id="managerReportCompleted">0</h2>
+                        <p class="stat-neutral">Successfully completed</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>In Progress</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <h2 id="managerReportProgress">0</h2>
+                        <p class="stat-neutral">Currently in progress</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span>Overdue Tasks</span>
+                            <span class="stat-icon">!</span>
+                        </div>
+                        <h2 id="managerReportOverdue">0</h2>
+                        <p class="stat-neutral">Past their due date</p>
+                    </div>
+
+                </div>
+
+
+                <!-- Task Status Distribution Pie Chart -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Task Status Distribution</h3>
+                            <p>Overall distribution of tasks across your projects.</p>
+                        </div>
+                    </div>
+
+                    <div class="manager-pie-chart-container">
+
+                        <div class="manager-pie-chart" id="managerTaskPieChart">
+
+                            <div class="pie-chart-center">
+                                <h2 id="managerPieTotal">0</h2>
+                                <span>Total Tasks</span>
+                            </div>
+
+                        </div>
+
+                        <div class="manager-pie-legend">
+
+                            <div class="pie-legend-item">
+                                <span class="pie-legend-dot pending-dot"></span>
+                                <span>Pending</span>
+                                <strong id="managerPiePending">0</strong>
+                            </div>
+
+                            <div class="pie-legend-item">
+                                <span class="pie-legend-dot progress-dot"></span>
+                                <span>In Progress</span>
+                                <strong id="managerPieProgress">0</strong>
+                            </div>
+
+                            <div class="pie-legend-item">
+                                <span class="pie-legend-dot completed-dot"></span>
+                                <span>Completed</span>
+                                <strong id="managerPieCompleted">0</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Project Performance -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Project Performance</h3>
+                            <p>Progress of your assigned projects.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Project</th>
+                                    <th>Total Tasks</th>
+                                    <th>Completed</th>
+                                    <th>Pending</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="managerProjectReportTable">
+                                <tr>
+                                    <td colspan="5">Loading report...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- 7. SETTINGS -->
+            <section class="dashboard-section" id="settings" hidden>
+
+                <div class="section-header">
+                    <div>
+                        <h2>Settings</h2>
+                        <p>Manage your manager profile and preferences.</p>
+                    </div>
+                </div>
+
+
+                <!-- Profile Settings -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Profile Settings</h3>
+                            <p>Update your personal information.</p>
+                        </div>
+                    </div>
+
+                    <form id="managerProfileForm">
+
+                        <div class="form-group">
+                            <label for="managerProfileName">Full Name</label>
+                            <input type="text" id="managerProfileName"
+                                   placeholder="Enter your name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerProfileEmail">Email Address</label>
+                            <input type="email" id="managerProfileEmail"
+                                   placeholder="Enter your email" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="managerProfileRole">Role</label>
+                            <input type="text" id="managerProfileRole"
+                                   value="Project Manager" readonly>
+                        </div>
+
+                        <button type="submit" class="primary-dashboard-btn">
+                            Save Profile
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- Notification Settings -->
+                <div class="dashboard-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h3>Notification Preferences</h3>
+                            <p>Choose which updates you want to receive.</p>
+                        </div>
+                    </div>
+
+                    <form id="managerNotificationForm">
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="managerProjectNotifications" checked>
+                                Project updates
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="managerTaskNotifications" checked>
+                                Task updates
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="managerTeamNotifications" checked>
+                                Team activity notifications
+                            </label>
+                        </div>
+
+                        <button type="submit" class="primary-dashboard-btn">
+                            Save Preferences
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+
+        </div>
+
+
+        <!-- Footer -->
+        <footer class="dashboard-footer">
+            © 2026 WorkSphere. All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+<script src="manager-dashboard.js"></script>
+
+</body>
+</html>
