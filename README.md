@@ -22,10 +22,10 @@ WorkSphere is a web-based project and task management system designed to help or
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python, Django |
-| Database | MySQL |
+| Database | PostgreSQL Supabase |
 | API Development | Django REST Framework |
-| API Testing | Postman |
 | Version Control | Git & GitHub |
+|Deployment| Vercel
 
 ## Project Status
 Currently in the planning and initial setup phase. Development will be completed in stages.
