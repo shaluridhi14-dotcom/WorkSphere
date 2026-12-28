@@ -972,69 +972,47 @@
                     <p id="noMembersMessage" hidden>No team members found.</p>
 
                 </div>
+<!-- MEMBER MODAL -->
 
-                <!-- MEMBER MODAL -->
+<div class="modal-overlay" id="memberModal" hidden>
 
-                <div class="modal-overlay" id="memberModal" hidden>
+    <div class="modal-content">
 
-                    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="memberModalTitle">Assign Team Members</h3>
+            <button type="button" class="modal-close" id="closeMemberModal">&times;</button>
+        </div>
 
-                        <div class="modal-header">
-                            <h3 id="memberModalTitle">Add Team Member</h3>
-                            <button type="button" class="modal-close" id="closeMemberModal">&times;</button>
-                        </div>
+        <form id="memberForm">
 
-                        <form id="memberForm">
-
-                            <div class="form-group">
-                                <label for="memberName">Full Name</label>
-                                <input type="text" id="memberName" placeholder="Enter full name" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="memberEmail">Email Address</label>
-                                <input type="email" id="memberEmail" placeholder="Enter email address" required>
-                            </div>
-
-                            <div class="form-row">
-
-                                <div class="form-group">
-                                    <label for="memberRole">Role</label>
-                                    <select id="memberRole" required>
-                                        <option value="">Select Role</option>
-                                        <option value="Manager">Manager</option>
-                                        <option value="Employee">Employee</option>
-                                    </select>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="memberStatus">Status</label>
-                                    <select id="memberStatus" required>
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                    </select>
-                                </div>
-
-                            </div>
-
-                            <div class="form-group">
-                                <label for="memberProjects">Assigned Projects</label>
-                                <input type="number" id="memberProjects" min="0" value="0" required>
-                            </div>
-
-                            <div class="modal-actions">
-                                <button type="button" class="secondary-btn" id="cancelMemberBtn">Cancel</button>
-                                <button type="submit" class="primary-dashboard-btn">Save Member</button>
-                            </div>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
+            <div class="form-group">
+                <label for="memberTeam">Select Team</label>
+                <select id="memberTeam" required>
+                    <option value="">Select Team</option>
+                </select>
             </div>
 
+            <div class="form-group">
+                <label for="memberEmployees">Select Employees</label>
+                <select id="memberEmployees" multiple size="6" required>
+                </select>
+                <small>Select multiple employees using Ctrl (Windows) while clicking.</small>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn" id="cancelMemberBtn">
+                    Cancel
+                </button>
+                <button type="submit" class="primary-dashboard-btn">
+                    Assign Members
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
             <!-- ================= REPORTS ================= -->
 
             <section class="dashboard-section" id="reports" hidden>

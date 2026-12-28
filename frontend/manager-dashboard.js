@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     const pageTitle = document.querySelector(".dashboard-topbar h2");
@@ -8,17 +7,22 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ==========================================
-    // 1. SHARED DATA MANAGEMENT
+    // 1. API DATA AND MANAGER INFORMATION
     // ==========================================
 
-    function readData(key) {
-        try {
-            const data = JSON.parse(localStorage.getItem(key));
-            return Array.isArray(data) ? data : [];
-        } catch (error) {
-            return [];
-        }
-    }
+    let currentUser = null;
+    let projects = [];
+    let tasks = [];
+    let teams = [];
+    let teamMembers = [];
+
+    let managerSettings = readObject("worksphereManagerSettings");
+    let managerName = "Manager User";
+
+    const sidebarName = document.querySelector(".sidebar-profile h4");
+    const topbarName = document.querySelector(".topbar-user h4");
+    const sidebarAvatar = document.querySelector(".sidebar-profile .profile-avatar");
+    const topbarAvatar = document.querySelector(".topbar-user .profile-avatar");
 
     function readObject(key) {
         try {
@@ -28,38 +32,27 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function saveData(key, data) {
+    function saveObject(key, data) {
         localStorage.setItem(key, JSON.stringify(data));
     }
 
-    let projects = readData("worksphereProjects");
-    let tasks = readData("worksphereTasks");
-    let members = readData("worksphereMembers");
-
-    let managerSettings = readObject("worksphereManagerSettings");
-
-    let managerName = managerSettings.name || "Manager User";
-
-    const sidebarName = document.querySelector(".sidebar-profile h4");
-    const topbarName = document.querySelector(".topbar-user h4");
-
     function updateManagerName() {
+
         if (sidebarName) sidebarName.textContent = managerName;
         if (topbarName) topbarName.textContent = managerName;
+
+        const initial = managerName.charAt(0).toUpperCase();
+
+        if (sidebarAvatar) sidebarAvatar.textContent = initial;
+        if (topbarAvatar) topbarAvatar.textContent = initial;
     }
-
-    updateManagerName();
-
-
-    // ==========================================
-    // 2. TOAST NOTIFICATION
-    // ==========================================
 
     function showManagerToast(message) {
 
         let toast = document.getElementById("managerToast");
 
         if (!toast) {
+
             toast = document.createElement("div");
             toast.id = "managerToast";
 
@@ -90,40 +83,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 3000);
     }
 
-
-    // ==========================================
-    // 3. MANAGER PROJECT FILTER
-    // ==========================================
-
-    function getManagerProjects() {
-
-        return projects.filter(project =>
-            String(project.manager || "").trim().toLowerCase() ===
-            managerName.trim().toLowerCase()
-        );
+    function showError(error) {
+        console.error("Manager Dashboard Error:", error);
+        showManagerToast(error.message || "Something went wrong.");
     }
 
-    function getManagerTasks() {
-
-        const projectNames = getManagerProjects().map(project => project.name);
-
-        return tasks
-            .map((task, index) => ({
-                ...task,
-                originalIndex: index
-            }))
-            .filter(task => projectNames.includes(task.project));
-    }
-
-    function getTeamMembers() {
-        return members.filter(member =>
-            String(member.role || "").toLowerCase() === "employee"
-        );
+    function getList(data) {
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.results)) return data.results;
+        return [];
     }
 
 
     // ==========================================
-    // 4. HELPER FUNCTIONS
+    // 2. HELPER FUNCTIONS
     // ==========================================
 
     function createCell(value) {
@@ -146,13 +119,28 @@ document.addEventListener("DOMContentLoaded", function () {
             "Medium": "medium",
             "Low": "low",
             "Active": "status-progress",
-            "Inactive": "status-pending"
+            "Inactive": "status-pending",
+            "Overdue": "status-pending"
         };
 
-        badge.className = "status-badge " + (classes[status] || "status-pending");
+        badge.className =
+            "status-badge " + (classes[status] || "status-pending");
+
         badge.textContent = status || "Pending";
 
         return badge;
+    }
+
+    function createEmptyRow(tableBody, columns, message) {
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = columns;
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        tableBody.appendChild(row);
     }
 
     function formatDate(dateValue) {
@@ -172,33 +160,94 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function isOverdue(task) {
 
-        if (!task.dueDate || task.status === "Completed") {
+        if (!task.deadline || task.status === "completed") {
             return false;
         }
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const dueDate = new Date(task.dueDate + "T00:00:00");
+        const dueDate = new Date(task.deadline + "T00:00:00");
 
         return !isNaN(dueDate.getTime()) && dueDate < today;
     }
 
-    function createEmptyRow(tableBody, columns, message) {
+    function toUIStatus(status) {
 
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
+        const statuses = {
+            planned: "Planning",
+            in_progress: "In Progress",
+            completed: "Completed",
+            on_hold: "On Hold",
+            pending: "Pending",
+            in_review: "On Hold"
+        };
 
-        cell.colSpan = columns;
-        cell.textContent = message;
+        return statuses[status] || status || "Pending";
+    }
 
-        row.appendChild(cell);
-        tableBody.appendChild(row);
+    function toAPIStatus(status) {
+
+        const statuses = {
+            "Planning": "planned",
+            "In Progress": "in_progress",
+            "Completed": "completed",
+            "On Hold": "in_review",
+            "Pending": "pending"
+        };
+
+        return statuses[status] || status;
+    }
+
+    function toUIPriority(priority) {
+
+        if (!priority) return "Medium";
+
+        return priority.charAt(0).toUpperCase() + priority.slice(1);
+    }
+
+    function toAPIPriority(priority) {
+        return String(priority || "Medium").toLowerCase();
+    }
+
+    function getProjectById(id) {
+        return projects.find(project => Number(project.id) === Number(id));
+    }
+
+    function getTaskById(id) {
+        return tasks.find(task => Number(task.id) === Number(id));
+    }
+
+    function getProjectName(task) {
+
+        if (task.project_name) return task.project_name;
+
+        const project = getProjectById(task.project);
+
+        return project ? project.name : "-";
+    }
+
+    function getMemberName(member) {
+
+        const name = `${member.first_name || ""} ${member.last_name || ""}`.trim();
+
+        return name || member.name || member.email || "Team Member";
+    }
+
+    function getAssignedMemberName(task) {
+
+        if (task.assigned_to_name) return task.assigned_to_name;
+
+        const member = teamMembers.find(
+            item => Number(item.id) === Number(task.assigned_to)
+        );
+
+        return member ? getMemberName(member) : "Unassigned";
     }
 
 
     // ==========================================
-    // 5. DASHBOARD NAVIGATION
+    // 3. NAVIGATION
     // ==========================================
 
     const sections = document.querySelectorAll(".dashboard-section");
@@ -263,10 +312,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (sectionName === "overview") renderOverview();
         if (sectionName === "projects") renderProjects();
+
         if (sectionName === "tasks") {
             renderTasks();
             renderManagerKanban();
         }
+
         if (sectionName === "deadlines") renderDeadlines();
         if (sectionName === "team") renderTeam();
         if (sectionName === "reports") renderReports();
@@ -275,11 +326,8 @@ document.addEventListener("DOMContentLoaded", function () {
     sidebarLinks.forEach(link => {
 
         link.addEventListener("click", function (event) {
-
             event.preventDefault();
-
             showSection(link.dataset.section);
-
         });
 
     });
@@ -287,21 +335,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-goto-section]").forEach(element => {
 
         element.addEventListener("click", function (event) {
-
             event.preventDefault();
-
             showSection(element.dataset.gotoSection);
-
-        });
-
-    });
-
-    document.querySelectorAll(".dashboard-panel .panel-header a").forEach(link => {
-
-        if (link.dataset.gotoSection) return;
-
-        link.addEventListener("click", function (event) {
-            event.preventDefault();
         });
 
     });
@@ -314,77 +349,99 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 6. OVERVIEW DASHBOARD
+    // 4. TEAM DATA
+    // ==========================================
+
+    function prepareTeamMembers() {
+
+        const uniqueMembers = new Map();
+
+        teams.forEach(team => {
+
+            const details = Array.isArray(team.members_details)
+                ? team.members_details
+                : [];
+
+            details.forEach(member => {
+
+                if (member && member.id !== undefined) {
+                    uniqueMembers.set(Number(member.id), member);
+                }
+
+            });
+
+        });
+
+        teamMembers = Array.from(uniqueMembers.values()).filter(
+            member => member.role === "employee" && member.is_active !== false
+        );
+    }
+
+
+    // ==========================================
+    // 5. DASHBOARD OVERVIEW
     // ==========================================
 
     function renderOverview() {
 
-        const managerProjects = getManagerProjects();
-        const managerTasks = getManagerTasks();
-        const managerTeam = getTeamMembers();
+        const activeProjects = projects.filter(
+            project => project.status === "in_progress"
+        ).length;
 
-        const activeProjects = managerProjects.filter(
-            project => project.status === "In Progress"
-        );
-
-        const pendingTasks = managerTasks.filter(
-            task => task.status === "Pending"
-        );
+        const pendingTasks = tasks.filter(
+            task => task.status === "pending"
+        ).length;
 
         document.getElementById("managerActiveProjects").textContent =
-            activeProjects.length;
+            activeProjects;
 
         document.getElementById("managerTotalTasks").textContent =
-            managerTasks.length;
+            tasks.length;
 
         document.getElementById("managerTeamMembers").textContent =
-            managerTeam.length;
+            teamMembers.length;
 
         document.getElementById("managerPendingTasks").textContent =
-            pendingTasks.length;
+            pendingTasks;
 
         document.getElementById("managerInProgressCount").textContent =
-            managerTasks.filter(task => task.status === "In Progress").length;
+            tasks.filter(task => task.status === "in_progress").length;
 
         document.getElementById("managerCompletedCount").textContent =
-            managerTasks.filter(task => task.status === "Completed").length;
+            tasks.filter(task => task.status === "completed").length;
 
         document.getElementById("managerPendingCount").textContent =
-            pendingTasks.length;
+            pendingTasks;
 
 
-        // Project table
+        // Project overview table
 
         const table = document.getElementById("managerOverviewProjects");
 
         table.replaceChildren();
 
-        if (managerProjects.length === 0) {
+        if (projects.length === 0) {
 
-            createEmptyRow(
-                table,
-                5,
-                "No projects assigned. Check your manager name in Settings."
-            );
+            createEmptyRow(table, 5, "No projects assigned yet.");
 
         } else {
 
-            managerProjects.forEach(project => {
+            projects.slice(0, 5).forEach(project => {
 
                 const row = document.createElement("tr");
 
-                const progress = Number(project.progress) || 0;
-
                 row.append(
                     createCell(project.name),
-                    createCell(project.manager),
-                    createCell(progress + "%")
+                    createCell(project.manager_name || managerName),
+                    createCell((Number(project.progress) || 0) + "%")
                 );
 
                 const statusCell = document.createElement("td");
-                statusCell.appendChild(createBadge(project.status));
-                row.appendChild(statusCell);
+                statusCell.appendChild(
+                    createBadge(toUIStatus(project.status))
+                );
 
+                row.appendChild(statusCell);
                 row.appendChild(createCell(formatDate(project.deadline)));
 
                 table.appendChild(row);
@@ -400,8 +457,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         activity.replaceChildren();
 
-        const recentTasks = [...managerTasks]
-            .sort((a, b) => (b.originalIndex || 0) - (a.originalIndex || 0))
+        const recentTasks = [...tasks]
+            .sort((a, b) => {
+                return new Date(b.updated_at || b.created_at || 0) -
+                    new Date(a.updated_at || a.created_at || 0);
+            })
             .slice(0, 4);
 
         if (recentTasks.length === 0) {
@@ -417,22 +477,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const avatar = document.createElement("div");
                 avatar.className = "activity-avatar";
-                avatar.textContent = (task.assignee || "U").charAt(0).toUpperCase();
+
+                avatar.textContent = getAssignedMemberName(task)
+                    .charAt(0).toUpperCase();
 
                 const details = document.createElement("div");
 
                 const text = document.createElement("p");
                 const strong = document.createElement("strong");
 
-                strong.textContent = task.assignee || "Unassigned";
+                strong.textContent = getAssignedMemberName(task);
 
                 text.append(
                     strong,
-                    document.createTextNode(" · " + task.status)
+                    document.createTextNode(
+                        " · " + toUIStatus(task.status)
+                    )
                 );
 
                 const subtitle = document.createElement("span");
-                subtitle.textContent = task.name + " · " + task.project;
+
+                subtitle.textContent =
+                    task.title + " · " + getProjectName(task);
 
                 details.append(text, subtitle);
                 item.append(avatar, details);
@@ -447,7 +513,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 7. MY PROJECTS
+    // 6. MY PROJECTS
     // ==========================================
 
     function renderProjects() {
@@ -456,16 +522,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         table.replaceChildren();
 
-        const managerProjects = getManagerProjects();
-
-        if (managerProjects.length === 0) {
+        if (projects.length === 0) {
 
             createEmptyRow(table, 5, "No assigned projects found.");
 
             return;
         }
 
-        managerProjects.forEach(project => {
+        projects.forEach(project => {
 
             const row = document.createElement("tr");
 
@@ -473,11 +537,17 @@ document.addEventListener("DOMContentLoaded", function () {
             row.appendChild(createCell(formatDate(project.deadline)));
 
             const priorityCell = document.createElement("td");
-            priorityCell.appendChild(createBadge(project.priority));
+            priorityCell.appendChild(
+                createBadge(toUIPriority(project.priority))
+            );
+
             row.appendChild(priorityCell);
 
             const statusCell = document.createElement("td");
-            statusCell.appendChild(createBadge(project.status));
+            statusCell.appendChild(
+                createBadge(toUIStatus(project.status))
+            );
+
             row.appendChild(statusCell);
 
             row.appendChild(
@@ -492,7 +562,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 8. TASK MANAGEMENT
+    // 7. TASK FORM AND DROPDOWNS
     // ==========================================
 
     const taskForm = document.getElementById("managerTaskForm");
@@ -513,11 +583,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         taskProject.appendChild(projectOption);
 
-        getManagerProjects().forEach(project => {
+        projects.forEach(project => {
 
             const option = document.createElement("option");
 
-            option.value = project.name;
+            option.value = project.id;
             option.textContent = project.name;
 
             taskProject.appendChild(option);
@@ -533,12 +603,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         taskAssignee.appendChild(memberOption);
 
-        getTeamMembers().forEach(member => {
+        teamMembers.forEach(member => {
 
             const option = document.createElement("option");
 
-            option.value = member.name;
-            option.textContent = member.name;
+            option.value = member.id;
+            option.textContent = getMemberName(member);
 
             taskAssignee.appendChild(option);
 
@@ -546,49 +616,75 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    function openTaskForm(index = null) {
+    function ensureTaskStatusOption(status) {
+
+        const statusSelect = document.getElementById("managerTaskStatus");
+
+        if (
+            status === "On Hold" &&
+            !Array.from(statusSelect.options).some(
+                option => option.value === "On Hold"
+            )
+        ) {
+
+            const option = document.createElement("option");
+
+            option.value = "On Hold";
+            option.textContent = "On Hold";
+
+            statusSelect.appendChild(option);
+        }
+    }
+
+    function openTaskForm(taskId = null) {
 
         populateTaskDropdowns();
 
         taskPanel.hidden = false;
 
-        if (index !== null) {
+        taskForm.reset();
 
-            const task = tasks[index];
+        taskEditIndex.value = "";
 
-            if (!task || !getManagerProjects().some(
-                project => project.name === task.project
-            )) {
-                showManagerToast("You cannot edit this task.");
+        ensureTaskStatusOption("On Hold");
+
+        if (taskId !== null) {
+
+            const task = getTaskById(taskId);
+
+            if (!task) {
+                showManagerToast("Task not found.");
                 return;
             }
 
-            taskEditIndex.value = index;
+            taskEditIndex.value = task.id;
 
             document.getElementById("managerTaskFormTitle").textContent =
                 "Edit Task";
 
-            document.getElementById("managerTaskName").value = task.name;
+            document.getElementById("managerTaskName").value =
+                task.title || "";
+
             document.getElementById("managerTaskDescription").value =
                 task.description || "";
 
             taskProject.value = task.project;
-            taskAssignee.value = task.assignee;
+
+            taskAssignee.value = task.assigned_to || "";
 
             document.getElementById("managerTaskPriority").value =
-                task.priority || "Medium";
+                toUIPriority(task.priority);
 
-            document.getElementById("managerTaskStatus").value =
-                task.status || "Pending";
+            const uiStatus = toUIStatus(task.status);
+
+            ensureTaskStatusOption(uiStatus);
+
+            document.getElementById("managerTaskStatus").value = uiStatus;
 
             document.getElementById("managerTaskDueDate").value =
-                task.dueDate || "";
+                task.deadline || "";
 
         } else {
-
-            taskForm.reset();
-
-            taskEditIndex.value = "";
 
             document.getElementById("managerTaskFormTitle").textContent =
                 "Assign New Task";
@@ -609,7 +705,6 @@ document.addEventListener("DOMContentLoaded", function () {
         taskForm.reset();
 
         taskEditIndex.value = "";
-
     }
 
     document.getElementById("assignTaskBtn").addEventListener("click", function () {
@@ -626,85 +721,100 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("cancelManagerTaskBtn").addEventListener("click", closeTaskForm);
 
 
-    taskForm.addEventListener("submit", function (event) {
+    // ==========================================
+    // 8. CREATE AND UPDATE TASKS
+    // ==========================================
+
+    taskForm.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
-        const managerProjects = getManagerProjects();
+        const selectedProject = getProjectById(taskProject.value);
 
-        const selectedProject = taskProject.value;
-
-        if (!managerProjects.some(project => project.name === selectedProject)) {
-
-            showManagerToast("Please select one of your assigned projects.");
-
+        if (!selectedProject) {
+            showManagerToast("Please select one of your projects.");
             return;
         }
 
-        const selectedMember = getTeamMembers().find(
-            member => member.name === taskAssignee.value
+        const selectedMember = teamMembers.find(
+            member => Number(member.id) === Number(taskAssignee.value)
         );
 
         if (!selectedMember) {
-
             showManagerToast("Please select a valid team member.");
-
             return;
         }
 
         const taskData = {
 
-            name: document.getElementById("managerTaskName").value.trim(),
+            title: document.getElementById("managerTaskName").value.trim(),
 
             description: document.getElementById("managerTaskDescription").value.trim(),
 
-            project: selectedProject,
+            project: Number(selectedProject.id),
 
-            assignee: taskAssignee.value,
+            assigned_to: Number(selectedMember.id),
 
-            priority: document.getElementById("managerTaskPriority").value,
+            priority: toAPIPriority(
+                document.getElementById("managerTaskPriority").value
+            ),
 
-            status: document.getElementById("managerTaskStatus").value,
+            status: toAPIStatus(
+                document.getElementById("managerTaskStatus").value
+            ),
 
-            dueDate: document.getElementById("managerTaskDueDate").value
+            deadline: document.getElementById("managerTaskDueDate").value
 
         };
 
-        const editingIndex = taskEditIndex.value;
+        const editingId = taskEditIndex.value;
 
-        if (editingIndex !== "") {
+        const submitButton = taskForm.querySelector('button[type="submit"]');
 
-            const index = Number(editingIndex);
+        submitButton.disabled = true;
 
-            const existingTask = tasks[index];
+        try {
 
-            if (!existingTask || !managerProjects.some(
-                project => project.name === existingTask.project
-            )) {
-                showManagerToast("You cannot edit this task.");
-                return;
+            if (editingId) {
+
+                await apiRequest(`/tasks/${editingId}/`, {
+                    method: "PATCH",
+                    body: JSON.stringify(taskData)
+                });
+
+                showManagerToast("Task updated successfully!");
+
+            } else {
+
+                await apiRequest("/tasks/", {
+                    method: "POST",
+                    body: JSON.stringify(taskData)
+                });
+
+                showManagerToast("New task assigned successfully!");
+
             }
 
-            tasks[index] = taskData;
+            closeTaskForm();
 
-            showManagerToast("Task updated successfully!");
+            await refreshDashboard();
 
-        } else {
+        } catch (error) {
 
-            tasks.push(taskData);
+            showError(error);
 
-            showManagerToast("New task assigned successfully!");
+        } finally {
+
+            submitButton.disabled = false;
 
         }
 
-        saveData("worksphereTasks", tasks);
-
-        closeTaskForm();
-
-        refreshDashboard();
-
     });
 
+
+    // ==========================================
+    // 9. TASK TABLE
+    // ==========================================
 
     function renderTasks() {
 
@@ -714,46 +824,54 @@ document.addEventListener("DOMContentLoaded", function () {
 
         table.replaceChildren();
 
-        const managerTasks = getManagerTasks();
+        if (tasks.length === 0) {
 
-        if (managerTasks.length === 0) {
-
-            createEmptyRow(table, 7, "No tasks available for your assigned projects.");
+            createEmptyRow(table, 7, "No tasks available for your projects.");
 
             return;
         }
 
-        managerTasks.forEach(task => {
+        tasks.forEach(task => {
 
             const row = document.createElement("tr");
 
-            row.appendChild(createCell(task.name));
-            row.appendChild(createCell(task.project));
-            row.appendChild(createCell(task.assignee));
+            row.appendChild(createCell(task.title));
+            row.appendChild(createCell(getProjectName(task)));
+            row.appendChild(createCell(getAssignedMemberName(task)));
 
             const priorityCell = document.createElement("td");
-            priorityCell.appendChild(createBadge(task.priority));
+
+            priorityCell.appendChild(
+                createBadge(toUIPriority(task.priority))
+            );
+
             row.appendChild(priorityCell);
 
             const statusCell = document.createElement("td");
-            statusCell.appendChild(createBadge(task.status));
+
+            statusCell.appendChild(
+                createBadge(toUIStatus(task.status))
+            );
+
             row.appendChild(statusCell);
 
-            row.appendChild(createCell(formatDate(task.dueDate)));
+            row.appendChild(createCell(formatDate(task.deadline)));
 
             const actionCell = document.createElement("td");
 
             const editButton = document.createElement("button");
+
             editButton.type = "button";
             editButton.className = "table-action edit-task";
             editButton.textContent = "Edit";
-            editButton.dataset.index = task.originalIndex;
+            editButton.dataset.id = task.id;
 
             const deleteButton = document.createElement("button");
+
             deleteButton.type = "button";
             deleteButton.className = "table-action delete-task";
             deleteButton.textContent = "Delete";
-            deleteButton.dataset.index = task.originalIndex;
+            deleteButton.dataset.id = task.id;
 
             actionCell.append(editButton, deleteButton);
 
@@ -767,7 +885,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 9. MANAGER KANBAN BOARD
+    // 10. KANBAN BOARD
     // ==========================================
 
     function renderManagerKanban() {
@@ -780,64 +898,71 @@ document.addEventListener("DOMContentLoaded", function () {
         const progressCount = document.getElementById("managerKanbanProgressCount");
         const doneCount = document.getElementById("managerKanbanDoneCount");
 
-        if (!todoColumn || !progressColumn || !doneColumn) return;
-
         const columns = {
-            "Pending": todoColumn,
-            "In Progress": progressColumn,
-            "Completed": doneColumn
+            pending: todoColumn,
+            in_progress: progressColumn,
+            completed: doneColumn
         };
 
         Object.values(columns).forEach(column => {
             column.replaceChildren();
         });
 
-        const managerTasks = getManagerTasks();
-
         const counts = {
-            "Pending": 0,
-            "In Progress": 0,
-            "Completed": 0
+            pending: 0,
+            in_progress: 0,
+            completed: 0
         };
 
-        managerTasks.forEach(task => {
+        tasks.forEach(task => {
 
-            if (!columns[task.status]) return;
+            const status = task.status;
 
-            counts[task.status]++;
+            if (!columns[status]) return;
+
+            counts[status]++;
 
             const card = document.createElement("div");
+
             card.className = "kanban-card";
             card.draggable = true;
-            card.dataset.taskIndex = task.originalIndex;
+            card.dataset.taskId = task.id;
 
             const title = document.createElement("h5");
-            title.textContent = task.name || "Untitled Task";
+            title.textContent = task.title || "Untitled Task";
 
             const description = document.createElement("p");
+
             description.className = "kanban-card-description";
-            description.textContent = task.description || "No description available.";
+            description.textContent =
+                task.description || "No description available.";
 
             const project = document.createElement("p");
+
             project.className = "kanban-card-project";
-            project.textContent = "Project: " + (task.project || "-");
+            project.textContent = "Project: " + getProjectName(task);
 
             const meta = document.createElement("div");
             meta.className = "kanban-card-meta";
 
             const assignee = document.createElement("span");
+
             assignee.className = "kanban-card-assignee";
-            assignee.textContent = "Assigned: " + (task.assignee || "Unassigned");
+            assignee.textContent =
+                "Assigned: " + getAssignedMemberName(task);
 
             const date = document.createElement("span");
+
             date.className = "kanban-card-date";
-            date.textContent = "Due: " + formatDate(task.dueDate);
+            date.textContent = "Due: " + formatDate(task.deadline);
 
             const priority = document.createElement("span");
-            priority.className = "kanban-card-priority " +
-                String(task.priority || "Medium").toLowerCase();
 
-            priority.textContent = task.priority || "Medium";
+            priority.className =
+                "kanban-card-priority " +
+                String(task.priority || "medium").toLowerCase();
+
+            priority.textContent = toUIPriority(task.priority);
 
             meta.append(assignee, date, priority);
 
@@ -847,7 +972,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 event.dataTransfer.setData(
                     "text/plain",
-                    String(task.originalIndex)
+                    String(task.id)
                 );
 
                 event.dataTransfer.effectAllowed = "move";
@@ -860,26 +985,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 card.classList.remove("dragging");
 
-                document.querySelectorAll(
-                    "#tasks .kanban-cards"
-                ).forEach(column => {
+                document.querySelectorAll("#tasks .kanban-cards").forEach(column => {
                     column.classList.remove("drag-over");
                 });
 
             });
 
-            columns[task.status].appendChild(card);
+            columns[status].appendChild(card);
 
         });
 
-
-        // Empty column messages
 
         Object.entries(columns).forEach(([status, column]) => {
 
             if (counts[status] === 0) {
 
                 const empty = document.createElement("div");
+
                 empty.className = "kanban-empty";
                 empty.textContent = "No tasks here yet";
 
@@ -889,18 +1011,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         });
 
-
-        // Update column counts
-
-        if (todoCount) todoCount.textContent = counts["Pending"];
-        if (progressCount) progressCount.textContent = counts["In Progress"];
-        if (doneCount) doneCount.textContent = counts["Completed"];
+        todoCount.textContent = counts.pending;
+        progressCount.textContent = counts.in_progress;
+        doneCount.textContent = counts.completed;
 
     }
 
 
     // ==========================================
-    // 10. KANBAN DRAG AND DROP
+    // 11. KANBAN DRAG AND DROP API UPDATE
     // ==========================================
 
     document.querySelectorAll("#tasks .kanban-cards").forEach(column => {
@@ -923,48 +1042,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
         });
 
-        column.addEventListener("drop", function (event) {
+        column.addEventListener("drop", async function (event) {
 
             event.preventDefault();
 
             column.classList.remove("drag-over");
 
-            const taskIndex = Number(
+            const taskId = Number(
                 event.dataTransfer.getData("text/plain")
             );
 
-            const newStatus = column.dataset.status;
+            const task = getTaskById(taskId);
 
-            if (!Number.isInteger(taskIndex) ||
-                taskIndex < 0 ||
-                taskIndex >= tasks.length) {
-                return;
-            }
+            const newStatus = toAPIStatus(column.dataset.status);
 
-            const task = tasks[taskIndex];
+            if (!task) return;
 
-            const managerProjectNames = getManagerProjects().map(
-                project => project.name
-            );
-
-            if (!task || !managerProjectNames.includes(task.project)) {
-                showManagerToast("You cannot update this task.");
-                return;
-            }
-
-            if (!["Pending", "In Progress", "Completed"].includes(newStatus)) {
+            if (!["pending", "in_progress", "completed"].includes(newStatus)) {
                 return;
             }
 
             if (task.status === newStatus) return;
 
-            task.status = newStatus;
+            try {
 
-            saveData("worksphereTasks", tasks);
+                await apiRequest(`/tasks/${taskId}/`, {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                });
 
-            refreshDashboard();
+                await refreshDashboard();
 
-            showManagerToast("Task status updated successfully!");
+                showManagerToast("Task status updated successfully!");
+
+            } catch (error) {
+
+                showError(error);
+
+            }
 
         });
 
@@ -972,45 +1089,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 11. TASK TABLE ACTIONS
+    // 12. TASK EDIT AND DELETE ACTIONS
     // ==========================================
 
-    document.getElementById("managerTasksTable").addEventListener("click", function (event) {
+    document.getElementById("managerTasksTable").addEventListener("click", async function (event) {
 
         const button = event.target.closest("button");
 
         if (!button) return;
 
-        const index = Number(button.dataset.index);
+        const taskId = Number(button.dataset.id);
 
-        const task = tasks[index];
+        const task = getTaskById(taskId);
 
         if (!task) return;
 
         if (button.classList.contains("edit-task")) {
 
-            openTaskForm(index);
+            openTaskForm(taskId);
 
         }
 
         if (button.classList.contains("delete-task")) {
 
-            if (!getManagerProjects().some(
-                project => project.name === task.project
-            )) {
-                showManagerToast("You cannot delete this task.");
+            if (!confirm("Are you sure you want to delete this task?")) {
                 return;
             }
 
-            if (confirm("Are you sure you want to delete this task?")) {
+            try {
 
-                tasks.splice(index, 1);
-
-                saveData("worksphereTasks", tasks);
+                await apiRequest(`/tasks/${taskId}/`, {
+                    method: "DELETE"
+                });
 
                 showManagerToast("Task deleted successfully!");
 
-                refreshDashboard();
+                await refreshDashboard();
+
+            } catch (error) {
+
+                showError(error);
 
             }
 
@@ -1020,7 +1138,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 12. DEADLINES
+    // 13. DEADLINES
     // ==========================================
 
     function renderDeadlines() {
@@ -1029,28 +1147,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
         table.replaceChildren();
 
-        const managerTasks = getManagerTasks()
-            .filter(task => task.status !== "Completed")
+        const pendingTasks = tasks
+            .filter(task => task.status !== "completed")
             .sort((a, b) => {
-                return (a.dueDate || "").localeCompare(b.dueDate || "");
+                return (a.deadline || "").localeCompare(b.deadline || "");
             });
 
-        if (managerTasks.length === 0) {
+        if (pendingTasks.length === 0) {
 
             createEmptyRow(table, 5, "No pending deadlines.");
 
             return;
         }
 
-        managerTasks.forEach(task => {
+        pendingTasks.forEach(task => {
 
             const row = document.createElement("tr");
 
-            row.appendChild(createCell(task.name));
-            row.appendChild(createCell(task.project));
-            row.appendChild(createCell(task.assignee));
+            row.appendChild(createCell(task.title));
+            row.appendChild(createCell(getProjectName(task)));
+            row.appendChild(createCell(getAssignedMemberName(task)));
 
-            const dateCell = createCell(formatDate(task.dueDate));
+            const dateCell = createCell(formatDate(task.deadline));
 
             if (isOverdue(task)) {
                 dateCell.style.color = "#dc3545";
@@ -1060,8 +1178,9 @@ document.addEventListener("DOMContentLoaded", function () {
             row.appendChild(dateCell);
 
             const statusCell = document.createElement("td");
+
             statusCell.appendChild(
-                createBadge(isOverdue(task) ? "Overdue" : task.status)
+                createBadge(isOverdue(task) ? "Overdue" : toUIStatus(task.status))
             );
 
             row.appendChild(statusCell);
@@ -1074,7 +1193,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 13. TEAM MEMBERS
+    // 14. TEAM MEMBERS
     // ==========================================
 
     function renderTeam() {
@@ -1083,32 +1202,36 @@ document.addEventListener("DOMContentLoaded", function () {
 
         table.replaceChildren();
 
-        const team = getTeamMembers();
-        const managerTasks = getManagerTasks();
+        if (teamMembers.length === 0) {
 
-        if (team.length === 0) {
-
-            createEmptyRow(table, 5, "No employee records found.");
+            createEmptyRow(
+                table,
+                5,
+                "No team members found. Add employees to your team first."
+            );
 
             return;
         }
 
-        team.forEach(member => {
+        teamMembers.forEach(member => {
 
-            const assignedTasks = managerTasks.filter(
-                task => task.assignee === member.name
+            const assignedTasks = tasks.filter(
+                task => Number(task.assigned_to) === Number(member.id)
             );
 
             const row = document.createElement("tr");
 
-            row.appendChild(createCell(member.name));
+            row.appendChild(createCell(getMemberName(member)));
             row.appendChild(createCell(member.email));
             row.appendChild(createCell(member.role));
 
             const statusCell = document.createElement("td");
-            statusCell.appendChild(createBadge(member.status));
-            row.appendChild(statusCell);
 
+            const status = member.is_active === false ? "Inactive" : "Active";
+
+            statusCell.appendChild(createBadge(status));
+
+            row.appendChild(statusCell);
             row.appendChild(createCell(assignedTasks.length));
 
             table.appendChild(row);
@@ -1119,31 +1242,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 14. REPORTS & ANALYTICS
+    // 15. REPORTS AND ANALYTICS
     // ==========================================
 
     function renderReports() {
 
-        const managerProjects = getManagerProjects();
-        const managerTasks = getManagerTasks();
-
-        const completed = managerTasks.filter(
-            task => task.status === "Completed"
+        const completed = tasks.filter(
+            task => task.status === "completed"
         ).length;
 
-        const inProgress = managerTasks.filter(
-            task => task.status === "In Progress"
+        const inProgress = tasks.filter(
+            task => task.status === "in_progress"
         ).length;
 
-        const pending = managerTasks.filter(
-            task => task.status === "Pending"
+        const pending = tasks.filter(
+            task => task.status === "pending"
         ).length;
 
-        const overdue = managerTasks.filter(
+        const overdue = tasks.filter(
             task => isOverdue(task)
         ).length;
 
-        const totalTasks = managerTasks.length;
+        const totalTasks = tasks.length;
 
         document.getElementById("managerReportTotalTasks").textContent =
             totalTasks;
@@ -1158,44 +1278,37 @@ document.addEventListener("DOMContentLoaded", function () {
             overdue;
 
 
-        // Task status distribution pie chart
-
-        const pieTotal = document.getElementById("managerPieTotal");
-        const piePending = document.getElementById("managerPiePending");
-        const pieProgress = document.getElementById("managerPieProgress");
-        const pieCompleted = document.getElementById("managerPieCompleted");
+        // Pie chart
 
         const pieChart = document.getElementById("managerTaskPieChart");
 
-        if (pieTotal && piePending && pieProgress &&
-            pieCompleted && pieChart) {
+        document.getElementById("managerPieTotal").textContent = totalTasks;
 
-            pieTotal.textContent = totalTasks;
-            piePending.textContent = pending;
-            pieProgress.textContent = inProgress;
-            pieCompleted.textContent = completed;
+        document.getElementById("managerPiePending").textContent = pending;
 
-            if (totalTasks === 0) {
+        document.getElementById("managerPieProgress").textContent = inProgress;
 
-                pieChart.style.background = "#e5e7eb";
+        document.getElementById("managerPieCompleted").textContent = completed;
 
-            } else {
+        if (totalTasks === 0) {
 
-                const pendingPercent = (pending / totalTasks) * 100;
+            pieChart.style.background = "#e5e7eb";
 
-                const progressPercent = (inProgress / totalTasks) * 100;
+        } else {
 
-                const completedPercent = (completed / totalTasks) * 100;
+            const pendingPercent = (pending / totalTasks) * 100;
 
-                const progressEnd = pendingPercent + progressPercent;
+            const progressPercent = (inProgress / totalTasks) * 100;
 
-                pieChart.style.background = `conic-gradient(
-                    #f59e0b 0% ${pendingPercent}%,
-                    #3b82f6 ${pendingPercent}% ${progressEnd}%,
-                    #22c55e ${progressEnd}% 100%
-                )`;
+            const completedPercent = (completed / totalTasks) * 100;
 
-            }
+            const progressEnd = pendingPercent + progressPercent;
+
+            pieChart.style.background = `conic-gradient(
+                #f59e0b 0% ${pendingPercent}%,
+                #3b82f6 ${pendingPercent}% ${progressEnd}%,
+                #22c55e ${progressEnd}% ${pendingPercent + progressPercent + completedPercent}%
+            )`;
 
         }
 
@@ -1206,30 +1319,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
         table.replaceChildren();
 
-        if (managerProjects.length === 0) {
+        if (projects.length === 0) {
 
             createEmptyRow(table, 5, "No project report available.");
 
             return;
         }
 
-        managerProjects.forEach(project => {
+        projects.forEach(project => {
 
-            const projectTasks = managerTasks.filter(
-                task => task.project === project.name
+            const projectTasks = tasks.filter(
+                task => Number(task.project) === Number(project.id)
             );
 
             const projectCompleted = projectTasks.filter(
-                task => task.status === "Completed"
+                task => task.status === "completed"
             ).length;
 
             const projectPending = projectTasks.filter(
-                task => task.status === "Pending"
+                task => task.status === "pending"
             ).length;
 
             const progress = projectTasks.length
                 ? Math.round((projectCompleted / projectTasks.length) * 100)
-                : (project.status === "Completed" ? 100 : 0);
+                : (project.status === "completed" ? 100 : 0);
 
             const row = document.createElement("tr");
 
@@ -1245,68 +1358,96 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
     document.getElementById("refreshManagerReports").addEventListener("click", function () {
 
-        renderReports();
-
-        showManagerToast("Reports refreshed successfully!");
+        refreshDashboard()
+            .then(() => showManagerToast("Reports refreshed successfully!"))
+            .catch(showError);
 
     });
 
 
     // ==========================================
-    // 15. MANAGER PROFILE SETTINGS
+    // 16. PROFILE SETTINGS
     // ==========================================
 
     const profileForm = document.getElementById("managerProfileForm");
 
-    profileForm.addEventListener("submit", function (event) {
+   function loadProfileSettings() {
 
-        event.preventDefault();
+    document.getElementById("managerProfileName").value =
+        `${currentUser.first_name || ""} ${currentUser.last_name || ""}`.trim();
 
-        const newName = document.getElementById("managerProfileName").value.trim();
+    document.getElementById("managerProfileEmail").value =
+        currentUser.email || "";
 
-        const email = document.getElementById("managerProfileEmail").value.trim();
+}
 
-        if (!newName || !email) {
+profileForm.addEventListener("submit", async function (event) {
 
-            showManagerToast("Please fill all profile details.");
+    event.preventDefault();
 
-            return;
-        }
+    const fullNameValue =
+        document.getElementById("managerProfileName").value.trim();
 
-        managerSettings.name = newName;
-        managerSettings.email = email;
+    const emailValue =
+        document.getElementById("managerProfileEmail").value.trim();
 
-        saveData("worksphereManagerSettings", managerSettings);
-
-        managerName = newName;
-
-        updateManagerName();
-
-        refreshDashboard();
-
-        showManagerToast("Profile updated successfully!");
-
-    });
-
-
-    function loadProfileSettings() {
-
-        document.getElementById("managerProfileName").value =
-            managerSettings.name || "Manager User";
-
-        document.getElementById("managerProfileEmail").value =
-            managerSettings.email || "";
-
+    if (!fullNameValue || !emailValue) {
+        showManagerToast("Please fill in all profile details.");
+        return;
     }
 
-    loadProfileSettings();
+    const nameParts = fullNameValue.split(/\s+/);
+
+    const payload = {
+        first_name: nameParts[0],
+        last_name: nameParts.slice(1).join(" "),
+        email: emailValue
+    };
+
+    try {
+
+       const response = await apiRequest(
+    "/accounts/profile/update/",
+    {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+    }
+);
+
+        currentUser = {
+            ...currentUser,
+            ...response.user
+        };
+
+        localStorage.setItem(
+            "worksphereCurrentUser",
+            JSON.stringify(currentUser)
+        );
+
+        loadProfileSettings();
+
+        if (typeof updateUserDetails === "function") {
+            updateUserDetails();
+        }
+
+        showManagerToast("Profile updated successfully.");
+
+    } catch (error) {
+
+        console.error("Manager profile update error:", error);
+
+        showManagerToast(
+            error.message || "Unable to update profile."
+        );
+    }
+
+});
 
 
     // ==========================================
-    // 16. NOTIFICATION SETTINGS
+    // 17. NOTIFICATION PREFERENCES
     // ==========================================
 
     const notificationForm = document.getElementById("managerNotificationForm");
@@ -1322,7 +1463,6 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("managerTeamNotifications").checked =
         savedNotifications.team !== false;
 
-
     notificationForm.addEventListener("submit", function (event) {
 
         event.preventDefault();
@@ -1337,7 +1477,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         };
 
-        saveData("worksphereManagerNotifications", preferences);
+        saveObject("worksphereManagerNotifications", preferences);
 
         showManagerToast("Notification preferences saved!");
 
@@ -1345,7 +1485,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 17. NOTIFICATIONS BUTTON
+    // 18. NOTIFICATIONS BUTTON
     // ==========================================
 
     const notificationButton = document.querySelector(".notification-btn");
@@ -1354,7 +1494,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         notificationButton.addEventListener("click", function () {
 
-            showManagerToast("You are all caught up! No new notifications.");
+            showManagerToast("You are all caught up!");
 
         });
 
@@ -1362,14 +1502,26 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // 18. REFRESH ALL DASHBOARD DATA
+    // 19. REFRESH DASHBOARD DATA
     // ==========================================
 
-    function refreshDashboard() {
+    async function refreshDashboard() {
 
-        projects = readData("worksphereProjects");
-        tasks = readData("worksphereTasks");
-        members = readData("worksphereMembers");
+        const [projectData, taskData, teamData] = await Promise.all([
+
+            apiRequest("/projects/"),
+
+            apiRequest("/tasks/"),
+
+            apiRequest("/teams/")
+
+        ]);
+
+        projects = getList(projectData);
+        tasks = getList(taskData);
+        teams = getList(teamData);
+
+        prepareTeamMembers();
 
         renderOverview();
         renderProjects();
@@ -1381,27 +1533,89 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    refreshDashboard();
-
 
     // ==========================================
-    // 19. CROSS-TAB DATA REFRESH
+    // 20. AUTHENTICATION AND INITIAL LOAD
     // ==========================================
 
-    window.addEventListener("storage", function (event) {
+    async function initializeDashboard() {
 
-        if (
-            event.key === "worksphereProjects" ||
-            event.key === "worksphereTasks" ||
-            event.key === "worksphereMembers"
-        ) {
+        try {
 
-            refreshDashboard();
+            currentUser = await apiRequest("/accounts/profile/");
 
-            showManagerToast("Workspace data has been updated.");
+            if (currentUser.role !== "manager") {
+
+                showManagerToast("Access denied. Manager account required.");
+
+                setTimeout(() => {
+                    window.location.href = "login.html";
+                }, 1500);
+
+                return;
+            }
+
+            managerName =
+                `${currentUser.first_name || ""} ${currentUser.last_name || ""}`.trim()
+                || "Manager User";
+
+            updateManagerName();
+
+            loadProfileSettings();
+
+            await refreshDashboard();
+
+        } catch (error) {
+
+            console.error("Dashboard initialization failed:", error);
+
+            showManagerToast(
+                "Unable to load dashboard. Please login again."
+            );
+
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 2000);
 
         }
 
-    });
+    }
+
+    initializeDashboard();
+
+
+    // ==========================================
+    // 21. LOGOUT
+    // ==========================================
+
+    const logoutButton = document.querySelector(".logout-link");
+
+    if (logoutButton) {
+
+        logoutButton.addEventListener("click", async function (event) {
+
+            event.preventDefault();
+
+            try {
+
+                await apiRequest("/accounts/logout/", {
+                    method: "POST"
+                });
+
+            } catch (error) {
+
+                console.error("Logout error:", error);
+
+            } finally {
+
+                localStorage.removeItem("worksphereCurrentUser");
+
+                window.location.href = "login.html";
+
+            }
+
+        });
+
+    }
 
 });

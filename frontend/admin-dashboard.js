@@ -1,127 +1,70 @@
 
-/* =================================
-   ADMIN DASHBOARD NAVIGATION
-================================= */
+/* =========================================
+   WORKSPHERE ADMIN DASHBOARD
+   Django REST API Integration
+========================================= */
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
 
-    const pageTitle = document.getElementById("pageTitle");
-    const sections = document.querySelectorAll(".dashboard-section");
-    const sidebarLinks = document.querySelectorAll(
-        ".sidebar-nav .sidebar-link[data-section]"
-    );
-
-    if (!pageTitle || !document.getElementById("overview")) return;
-
-    function showSection(sectionName) {
-
-        const selectedSection = document.getElementById(sectionName);
-        if (!selectedSection) return;
-
-        sections.forEach(section => section.hidden = true);
-        selectedSection.hidden = false;
-
-        sidebarLinks.forEach(link => {
-            link.classList.toggle("active", link.dataset.section === sectionName);
-        });
-
-        const titles = {
-            overview: "Dashboard",
-            projects: "Projects",
-            tasks: "Tasks",
-            team: "Team Members",
-            reports: "Reports & Analytics",
-            settings: "Settings"
-        };
-
-        pageTitle.textContent = titles[sectionName] || "Dashboard";
-
-        history.replaceState(null, "", "#" + sectionName);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    sidebarLinks.forEach(link => {
-        link.addEventListener("click", function (event) {
-            event.preventDefault();
-            showSection(link.dataset.section);
-        });
-    });
-
-    document.querySelectorAll("[data-section]").forEach(element => {
-        if (element.closest(".sidebar-nav")) return;
-
-        element.addEventListener("click", function (event) {
-            event.preventDefault();
-            showSection(element.dataset.section);
-        });
-    });
-
-    const initialSection = window.location.hash.replace("#", "");
-
-    showSection(
-        initialSection && document.getElementById(initialSection)
-            ? initialSection
-            : "overview"
-    );
-
-    const notificationBtn = document.getElementById("adminNotifications");
-
-    if (notificationBtn) {
-        notificationBtn.addEventListener("click", function () {
-            showDashboardMessage("You are all caught up! No new notifications.");
-        });
-    }
-
-});
-
-
-/* =================================
-   ADMIN PROJECT MANAGEMENT
-================================= */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const projectTable = document.getElementById("projectsTableBody");
-    const projectModal = document.getElementById("projectModal");
-    const projectForm = document.getElementById("projectForm");
-
-    if (!projectTable || !projectModal || !projectForm) return;
-
-    const createBtn = document.getElementById("createProjectBtn");
-    const closeBtn = document.getElementById("closeProjectModal");
-    const cancelBtn = document.getElementById("cancelProjectBtn");
-
-    const searchInput = document.getElementById("projectSearch");
-    const statusFilter = document.getElementById("projectStatusFilter");
-    const priorityFilter = document.getElementById("projectPriorityFilter");
-    const noProjectsMessage = document.getElementById("noProjectsMessage");
-
-    const projectName = document.getElementById("projectName");
-    const projectManager = document.getElementById("projectManager");
-    const projectDeadline = document.getElementById("projectDeadline");
-    const projectPriority = document.getElementById("projectPriority");
-    const projectStatus = document.getElementById("projectStatus");
-    const projectDescription = document.getElementById("projectDescription");
-    const modalTitle = document.getElementById("projectModalTitle");
-
-    let editingIndex = null;
+    let currentUser = null;
     let projects = [];
+    let tasks = [];
+    let members = [];
+    let teams = [];
 
-    function convertToISO(dateText) {
-        const date = new Date(dateText);
-        if (isNaN(date.getTime())) return "";
+    let editingProjectId = null;
+    let editingTaskId = null;
 
-        return [
-            date.getFullYear(),
-            String(date.getMonth() + 1).padStart(2, "0"),
-            String(date.getDate()).padStart(2, "0")
-        ].join("-");
+    const $ = id => document.getElementById(id);
+
+    /* =========================================
+       COMMON HELPERS
+    ========================================= */
+
+    function notify(message) {
+        if (typeof showDashboardMessage === "function") {
+            showDashboardMessage(message);
+        } else {
+            alert(message);
+        }
     }
 
-    function formatDate(dateValue) {
-        if (!dateValue) return "-";
+    function setText(id, value) {
+        const element = $(id);
+        if (element) element.textContent = value ?? "";
+    }
 
-        const date = new Date(dateValue + "T00:00:00");
+    function createCell(value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        return cell;
+    }
+
+    function createButton(label, className, id) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "table-action " + className;
+        button.textContent = label;
+        button.dataset.id = id;
+
+        return button;
+    }
+
+    function fullName(user) {
+        if (!user) return "User";
+
+        return (
+            `${user.first_name || ""} ${user.last_name || ""}`.trim()
+            || user.email
+            || "User"
+        );
+    }
+
+    function formatDate(value) {
+        if (!value) return "-";
+
+        const date = new Date(value + "T00:00:00");
 
         if (isNaN(date.getTime())) return "-";
 
@@ -132,65 +75,576 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function getInitialProjects() {
-        return Array.from(projectTable.querySelectorAll("tr")).map(row => {
-            const cells = row.querySelectorAll("td");
-
-            return {
-                name: cells[0]?.textContent.trim() || "",
-                manager: cells[1]?.textContent.trim() || "",
-                priority: cells[2]?.textContent.trim() || "Medium",
-                progress: parseInt(cells[3]?.querySelector("span")?.textContent) || 0,
-                status: cells[4]?.textContent.trim() || "Planning",
-                deadline: convertToISO(cells[5]?.textContent.trim() || ""),
-                description: ""
-            };
-        });
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
     }
 
-    function saveProjects() {
-        localStorage.setItem("worksphereProjects", JSON.stringify(projects));
+    async function request(endpoint, options = {}) {
+        return apiRequest(endpoint, options);
     }
 
-    const savedProjects = localStorage.getItem("worksphereProjects");
-
-    try {
-        projects = savedProjects ? JSON.parse(savedProjects) : getInitialProjects();
-        if (!Array.isArray(projects)) projects = getInitialProjects();
-    } catch (error) {
-        projects = getInitialProjects();
+    function getMemberById(id) {
+        return members.find(member => member.id === Number(id));
     }
 
-    saveProjects();
+    function getProjectById(id) {
+        return projects.find(project => project.id === Number(id));
+    }
+
+    function priorityToAPI(priority) {
+        return String(priority || "medium").toLowerCase();
+    }
+
+    function priorityToUI(priority) {
+        const value = String(priority || "medium");
+        return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function projectStatusToAPI(status) {
+        const values = {
+            "Planning": "planned",
+            "In Progress": "in_progress",
+            "Completed": "completed",
+            "On Hold": "on_hold"
+        };
+
+        return values[status] || status;
+    }
+
+    function taskStatusToAPI(status) {
+        const values = {
+            "Pending": "pending",
+            "In Progress": "in_progress",
+            "Completed": "completed",
+            "On Hold": "in_review"
+        };
+
+        return values[status] || status;
+    }
+
+    function statusToUI(status) {
+        const values = {
+            planned: "Planning",
+            in_progress: "In Progress",
+            completed: "Completed",
+            on_hold: "On Hold",
+            pending: "Pending",
+            in_review: "On Hold"
+        };
+
+        return values[status] || status;
+    }
 
     function getStatusClass(status) {
-        return {
+        const values = {
             "In Progress": "active",
             "Completed": "completed",
             "Planning": "pending",
+            "Pending": "pending",
             "On Hold": "pending"
-        }[status] || "pending";
+        };
+
+        return values[status] || "pending";
+    }
+
+    function openModal(modal) {
+        if (!modal) return;
+
+        modal.hidden = false;
+        modal.classList.add("active");
+    }
+
+    function closeModal(modal, form) {
+        if (modal) {
+            modal.classList.remove("active");
+            modal.hidden = true;
+        }
+
+        if (form) form.reset();
+    }
+
+    function isValidArray(value) {
+        return Array.isArray(value) ? value : [];
+    }
+
+    /* =========================================
+       AUTHENTICATION
+    ========================================= */
+
+    async function loadInitialData() {
+        try {
+            const results = await Promise.all([
+                request("/accounts/profile/"),
+                request("/projects/"),
+                request("/tasks/"),
+                request("/accounts/users/"),
+                request("/dashboard/stats/"),
+                request("/teams/")
+            ]);
+
+            currentUser = results[0];
+            projects = isValidArray(results[1]);
+            tasks = isValidArray(results[2]);
+            members = isValidArray(results[3]);
+            teams = isValidArray(results[5]);
+
+            if (currentUser.role !== "admin") {
+                alert("Administrator access required.");
+                window.location.href = "login.html";
+                return false;
+            }
+
+            localStorage.setItem(
+                "worksphereCurrentUser",
+                JSON.stringify(currentUser)
+            );
+
+            updateUserDetails();
+            updateDashboardStats(results[4]);
+
+            return true;
+
+        } catch (error) {
+            console.error("Dashboard loading error:", error);
+
+            notify(
+                "Unable to load dashboard data. Please check your login and backend connection."
+            );
+
+            return false;
+        }
+    }
+
+    function updateUserDetails() {
+        if (!currentUser) return;
+
+        const name = fullName(currentUser);
+        const avatar = name.charAt(0).toUpperCase();
+
+        document.querySelectorAll(
+            ".sidebar-profile h4, .topbar-user h4"
+        ).forEach(element => {
+            element.textContent = name;
+        });
+
+        document.querySelectorAll(".profile-avatar")
+            .forEach(element => {
+                element.textContent = avatar;
+            });
+
+        document.querySelectorAll(
+            ".sidebar-profile span, .topbar-user span"
+        ).forEach(element => {
+            element.textContent = "Administrator";
+        });
+
+        if ($("adminName")) {
+            $("adminName").value = name;
+        }
+
+        if ($("adminEmail")) {
+            $("adminEmail").value = currentUser.email;
+        }
+    }
+
+    /* =========================================
+       LOGOUT
+    ========================================= */
+
+    document.querySelectorAll(".logout-link").forEach(link => {
+        link.addEventListener("click", async event => {
+            event.preventDefault();
+
+            if (!confirm("Are you sure you want to logout?")) {
+                return;
+            }
+
+            try {
+                await request("/accounts/logout/", {
+                    method: "POST"
+                });
+
+                localStorage.removeItem("worksphereCurrentUser");
+                window.location.href = "login.html";
+
+            } catch (error) {
+                console.error("Logout error:", error);
+                notify("Unable to logout. Please try again.");
+            }
+        });
+    });
+
+    /* =========================================
+       DASHBOARD NAVIGATION
+    ========================================= */
+
+    const pageTitle = $("pageTitle");
+
+    const sections = document.querySelectorAll(
+        ".dashboard-section"
+    );
+
+    const sidebarLinks = document.querySelectorAll(
+        ".sidebar-nav .sidebar-link[data-section]"
+    );
+
+    const sectionTitles = {
+        overview: "Dashboard",
+        projects: "Projects",
+        tasks: "Tasks",
+        team: "Team Members",
+        reports: "Reports & Analytics",
+        settings: "Settings"
+    };
+
+    function showSection(sectionName) {
+        const selectedSection = $(sectionName);
+
+        if (!selectedSection) return;
+
+        sections.forEach(section => {
+            section.hidden = true;
+        });
+
+        selectedSection.hidden = false;
+
+        sidebarLinks.forEach(link => {
+            link.classList.toggle(
+                "active",
+                link.dataset.section === sectionName
+            );
+        });
+
+        if (pageTitle) {
+            pageTitle.textContent =
+                sectionTitles[sectionName] || "Dashboard";
+        }
+
+        history.replaceState(null, "", "#" + sectionName);
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+    sidebarLinks.forEach(link => {
+        link.addEventListener("click", event => {
+            event.preventDefault();
+            showSection(link.dataset.section);
+        });
+    });
+
+    document.querySelectorAll("[data-section]").forEach(element => {
+        if (element.closest(".sidebar-nav")) return;
+
+        element.addEventListener("click", event => {
+            event.preventDefault();
+            showSection(element.dataset.section);
+        });
+    });
+
+    const initialSection = location.hash.replace("#", "");
+
+    showSection(
+        $(initialSection) ? initialSection : "overview"
+    );
+
+    $("adminNotifications")?.addEventListener("click", () => {
+        notify("Notification functionality is not connected yet.");
+    });
+
+    /* =========================================
+       DASHBOARD STATISTICS
+    ========================================= */
+
+    function updateDashboardStats(stats = {}) {
+
+        const overviewCards = $("overview")
+            ?.querySelectorAll(".stats-grid .stat-card");
+
+        if (overviewCards?.length >= 4) {
+            overviewCards[0].querySelector("h2").textContent =
+                stats.total_projects ?? 0;
+
+            overviewCards[1].querySelector("h2").textContent =
+                stats.total_employees ?? 0;
+
+            overviewCards[2].querySelector("h2").textContent =
+                (stats.total_tasks ?? 0) -
+                (stats.completed_tasks ?? 0);
+
+            overviewCards[3].querySelector("h2").textContent =
+                stats.completed_tasks ?? 0;
+        }
+
+        const projectCards = $("projects")
+            ?.querySelectorAll(".stats-grid .stat-card");
+
+        if (projectCards?.length >= 4) {
+            projectCards[0].querySelector("h2").textContent =
+                stats.total_projects ?? projects.length;
+
+            projectCards[1].querySelector("h2").textContent =
+                stats.active_projects ?? 0;
+
+            projectCards[2].querySelector("h2").textContent =
+                stats.completed_projects ?? 0;
+
+            projectCards[3].querySelector("h2").textContent =
+                projects.filter(p => p.status === "on_hold").length;
+        }
+
+        updateOverviewTables();
+    }
+
+    function updateOverviewTables() {
+
+        const recentTable = $("overview")
+            ?.querySelector(".dashboard-panel .projects-table tbody");
+
+        if (recentTable) {
+            recentTable.replaceChildren();
+
+            const recentProjects = [...projects]
+                .sort((a, b) =>
+                    new Date(b.created_at || 0) -
+                    new Date(a.created_at || 0)
+                )
+                .slice(0, 5);
+
+            recentProjects.forEach(project => {
+                const row = document.createElement("tr");
+
+                row.appendChild(createCell(project.name));
+                row.appendChild(
+                    createCell(project.manager_name || "Not assigned")
+                );
+
+                const progressCell = document.createElement("td");
+                const wrapper = document.createElement("div");
+                wrapper.className = "progress-cell";
+
+                const track = document.createElement("div");
+                track.className = "progress-track";
+
+                const fill = document.createElement("div");
+                fill.style.width = (project.progress || 0) + "%";
+
+                track.appendChild(fill);
+
+                const percent = document.createElement("span");
+                percent.textContent = (project.progress || 0) + "%";
+
+                wrapper.append(track, percent);
+                progressCell.appendChild(wrapper);
+
+                const statusCell = document.createElement("td");
+                const badge = document.createElement("span");
+
+                badge.className =
+                    "status-badge " +
+                    getStatusClass(statusToUI(project.status));
+
+                badge.textContent = statusToUI(project.status);
+                statusCell.appendChild(badge);
+
+                row.appendChild(progressCell);
+                row.appendChild(statusCell);
+                row.appendChild(createCell(formatDate(project.deadline)));
+
+                recentTable.appendChild(row);
+            });
+
+            if (!recentProjects.length) {
+                const row = document.createElement("tr");
+                const cell = createCell("No projects available.");
+                cell.colSpan = 5;
+                row.appendChild(cell);
+                recentTable.appendChild(row);
+            }
+        }
+
+        const overviewItems = $("overview")
+            ?.querySelectorAll(".task-overview-item strong");
+
+        if (overviewItems?.length >= 3) {
+            overviewItems[0].textContent =
+                tasks.filter(t => t.status === "in_progress").length;
+
+            overviewItems[1].textContent =
+                tasks.filter(t => t.status === "completed").length;
+
+            overviewItems[2].textContent =
+                tasks.filter(t => t.status === "pending").length;
+        }
+
+        const overdueCount = tasks.filter(task => {
+            if (!task.deadline || task.status === "completed") {
+                return false;
+            }
+
+            const deadline = new Date(task.deadline + "T00:00:00");
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            return deadline < today;
+        }).length;
+
+        if (overviewItems?.length >= 4) {
+            overviewItems[3].textContent = overdueCount;
+        }
+
+        const activityList = $("overview")
+            ?.querySelector(".activity-list");
+
+        if (activityList) {
+            activityList.replaceChildren();
+
+            const activity = document.createElement("div");
+            activity.className = "activity-item";
+
+            const message = document.createElement("p");
+            message.textContent =
+                "Dashboard data is synchronized with the database.";
+
+            activity.appendChild(message);
+            activityList.appendChild(activity);
+        }
+    }
+
+    /* =========================================
+       PROJECT MANAGEMENT
+    ========================================= */
+
+    const projectTable = $("projectsTableBody");
+    const projectModal = $("projectModal");
+    const projectForm = $("projectForm");
+
+    const projectName = $("projectName");
+    const projectManager = $("projectManager");
+    const projectDeadline = $("projectDeadline");
+    const projectPriority = $("projectPriority");
+    const projectStatus = $("projectStatus");
+    const projectDescription = $("projectDescription");
+
+    function getManagerId(value) {
+        const searchValue = String(value || "")
+            .trim()
+            .toLowerCase();
+
+        const manager = members.find(user => {
+            if (user.role !== "manager" || !user.is_active) {
+                return false;
+            }
+
+            return (
+                fullName(user).toLowerCase() === searchValue ||
+                (user.email || "").toLowerCase() === searchValue
+            );
+        });
+
+        return manager?.id || null;
+    }
+
+    function updateManagerOptions() {
+        if (!projectManager) return;
+
+        const managers = members.filter(user =>
+            user.role === "manager" && user.is_active
+        );
+
+        const listId = "availableProjectManagers";
+
+        projectManager.setAttribute("list", listId);
+
+        let datalist = $(listId);
+
+        if (!datalist) {
+            datalist = document.createElement("datalist");
+            datalist.id = listId;
+            document.body.appendChild(datalist);
+        }
+
+        datalist.replaceChildren();
+
+        managers.forEach(manager => {
+            const option = document.createElement("option");
+            option.value = fullName(manager);
+            option.label = manager.email;
+            datalist.appendChild(option);
+        });
+    }
+
+    function updateProjectDropdowns() {
+        const taskProject = $("taskProject");
+        const projectFilter = $("taskProjectFilter");
+
+        const selectedTaskProject = taskProject?.value || "";
+        const selectedFilter = projectFilter?.value || "";
+
+        if (taskProject) {
+            taskProject.innerHTML =
+                '<option value="">Select Project</option>';
+        }
+
+        if (projectFilter) {
+            projectFilter.innerHTML =
+                '<option value="">All Projects</option>';
+        }
+
+        projects.forEach(project => {
+            if (taskProject) {
+                const option = document.createElement("option");
+                option.value = project.id;
+                option.textContent = project.name;
+                taskProject.appendChild(option);
+            }
+
+            if (projectFilter) {
+                const option = document.createElement("option");
+                option.value = project.id;
+                option.textContent = project.name;
+                projectFilter.appendChild(option);
+            }
+        });
+
+        if (taskProject) taskProject.value = selectedTaskProject;
+        if (projectFilter) projectFilter.value = selectedFilter;
     }
 
     function renderProjects() {
+        if (!projectTable) return;
 
         projectTable.replaceChildren();
 
-        const searchValue = searchInput.value.toLowerCase();
+        const search = ($("projectSearch")?.value || "")
+            .toLowerCase()
+            .trim();
 
-        const filteredProjects = projects
-            .map((project, index) => ({ ...project, originalIndex: index }))
-            .filter(project => {
-                return (
-                    (project.name.toLowerCase().includes(searchValue) ||
-                     project.manager.toLowerCase().includes(searchValue)) &&
-                    (!statusFilter.value || project.status === statusFilter.value) &&
-                    (!priorityFilter.value || project.priority === priorityFilter.value)
-                );
-            });
+        const statusFilter = $("projectStatusFilter")?.value || "";
+        const priorityFilter = $("projectPriorityFilter")?.value || "";
 
-        filteredProjects.forEach(project => {
+        const filtered = projects.filter(project => {
+            const name = (project.name || "").toLowerCase();
+            const manager = (project.manager_name || "").toLowerCase();
 
+            return (
+                (name.includes(search) || manager.includes(search)) &&
+                (!statusFilter ||
+                    statusToUI(project.status) === statusFilter) &&
+                (!priorityFilter ||
+                    priorityToUI(project.priority) === priorityFilter)
+            );
+        });
+
+        filtered.forEach(project => {
             const row = document.createElement("tr");
 
             const nameCell = document.createElement("td");
@@ -198,13 +652,18 @@ document.addEventListener("DOMContentLoaded", function () {
             strong.textContent = project.name;
             nameCell.appendChild(strong);
 
-            const managerCell = document.createElement("td");
-            managerCell.textContent = project.manager;
+            const managerCell = createCell(
+                project.manager_name || "Not assigned"
+            );
 
             const priorityCell = document.createElement("td");
             const priorityBadge = document.createElement("span");
-            priorityBadge.className = "status-badge " + project.priority.toLowerCase();
-            priorityBadge.textContent = project.priority;
+
+            priorityBadge.className =
+                "status-badge " +
+                priorityToUI(project.priority).toLowerCase();
+
+            priorityBadge.textContent = priorityToUI(project.priority);
             priorityCell.appendChild(priorityBadge);
 
             const progressCell = document.createElement("td");
@@ -216,112 +675,162 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const fill = document.createElement("div");
             fill.className = "progress-fill";
-            fill.style.width = project.progress + "%";
+            fill.style.width = (project.progress || 0) + "%";
 
             track.appendChild(fill);
 
-            const progressText = document.createElement("span");
-            progressText.textContent = project.progress + "%";
+            const percent = document.createElement("span");
+            percent.textContent = (project.progress || 0) + "%";
 
-            wrapper.append(track, progressText);
+            wrapper.append(track, percent);
             progressCell.appendChild(wrapper);
 
             const statusCell = document.createElement("td");
             const statusBadge = document.createElement("span");
-            statusBadge.className = "status-badge " + getStatusClass(project.status);
-            statusBadge.textContent = project.status;
+
+            statusBadge.className =
+                "status-badge " +
+                getStatusClass(statusToUI(project.status));
+
+            statusBadge.textContent = statusToUI(project.status);
             statusCell.appendChild(statusBadge);
 
-            const deadlineCell = document.createElement("td");
-            deadlineCell.textContent = formatDate(project.deadline);
+            const deadlineCell = createCell(formatDate(project.deadline));
 
             const actionCell = document.createElement("td");
 
-            [
-                ["View", "view-project"],
-                ["Edit", "edit-project"],
-                ["Delete", "delete-project"]
-            ].forEach(([label, className]) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "table-action " + className;
-                button.textContent = label;
-                button.dataset.index = project.originalIndex;
-                actionCell.appendChild(button);
-            });
+            actionCell.append(
+                createButton("View", "view-project", project.id),
+                createButton("Edit", "edit-project", project.id),
+                createButton("Delete", "delete-project", project.id)
+            );
 
             row.append(
-                nameCell, managerCell, priorityCell,
-                progressCell, statusCell, deadlineCell, actionCell
+                nameCell,
+                managerCell,
+                priorityCell,
+                progressCell,
+                statusCell,
+                deadlineCell,
+                actionCell
             );
 
             projectTable.appendChild(row);
         });
 
-        noProjectsMessage.hidden = filteredProjects.length !== 0;
-    }
-
-    function openProjectModal() {
-        projectModal.hidden = false;
-        projectModal.classList.add("active");
-    }
-
-    function closeProjectForm() {
-        projectModal.classList.remove("active");
-        projectModal.hidden = true;
-        projectForm.reset();
-        editingIndex = null;
-        modalTitle.textContent = "Create New Project";
-    }
-
-    createBtn?.addEventListener("click", function () {
-        editingIndex = null;
-        projectForm.reset();
-        modalTitle.textContent = "Create New Project";
-        openProjectModal();
-    });
-
-    closeBtn?.addEventListener("click", closeProjectForm);
-    cancelBtn?.addEventListener("click", closeProjectForm);
-
-    projectModal.addEventListener("click", event => {
-        if (event.target === projectModal) closeProjectForm();
-    });
-
-    projectForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-
-        const projectData = {
-            name: projectName.value.trim(),
-            manager: projectManager.value.trim(),
-            deadline: projectDeadline.value,
-            priority: projectPriority.value,
-            status: projectStatus.value,
-            description: projectDescription.value.trim(),
-            progress: projectStatus.value === "Completed"
-                ? 100
-                : (editingIndex !== null ? projects[editingIndex].progress : 0)
-        };
-
-        if (editingIndex !== null) {
-            projects[editingIndex] = projectData;
-            showDashboardMessage("Project updated successfully.");
-        } else {
-            projects.push(projectData);
-            showDashboardMessage("New project created successfully.");
+        if ($("noProjectsMessage")) {
+            $("noProjectsMessage").hidden = filtered.length > 0;
         }
 
-        saveProjects();
-        renderProjects();
-        closeProjectForm();
+        updateProjectDropdowns();
+    }
+
+    function openProjectForm(project = null) {
+        if (!projectForm || !projectModal) return;
+
+        projectForm.reset();
+        editingProjectId = project?.id || null;
+
+        setText(
+            "projectModalTitle",
+            project ? "Edit Project" : "Create New Project"
+        );
+
+        if (project) {
+            projectName.value = project.name || "";
+            projectManager.value = project.manager_name || "";
+            projectDeadline.value = project.deadline || "";
+            projectPriority.value = priorityToUI(project.priority);
+            projectStatus.value = statusToUI(project.status);
+            projectDescription.value = project.description || "";
+        }
+
+        openModal(projectModal);
+    }
+
+    $("createProjectBtn")?.addEventListener("click", () => {
+        openProjectForm();
     });
 
-    projectTable.addEventListener("click", function (event) {
+    $("closeProjectModal")?.addEventListener("click", () => {
+        closeModal(projectModal, projectForm);
+        editingProjectId = null;
+    });
+
+    $("cancelProjectBtn")?.addEventListener("click", () => {
+        closeModal(projectModal, projectForm);
+        editingProjectId = null;
+    });
+
+    projectModal?.addEventListener("click", event => {
+        if (event.target === projectModal) {
+            closeModal(projectModal, projectForm);
+            editingProjectId = null;
+        }
+    });
+
+    projectForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const managerId = getManagerId(projectManager.value);
+
+        if (!managerId) {
+            notify("Please select a registered and active Manager.");
+            return;
+        }
+
+        const payload = {
+            name: projectName.value.trim(),
+            manager: managerId,
+            deadline: projectDeadline.value,
+            priority: priorityToAPI(projectPriority.value),
+            status: projectStatusToAPI(projectStatus.value),
+            description: projectDescription.value.trim()
+        };
+
+        if (payload.status === "completed") {
+            payload.progress = 100;
+        } else if (editingProjectId) {
+            const existingProject = getProjectById(editingProjectId);
+            payload.progress = existingProject?.progress || 0;
+        } else {
+            payload.progress = 0;
+        }
+
+        try {
+            if (editingProjectId) {
+                await request(`/projects/${editingProjectId}/`, {
+                    method: "PATCH",
+                    body: JSON.stringify(payload)
+                });
+
+                notify("Project updated successfully.");
+            } else {
+                await request("/projects/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+
+                notify("Project created successfully.");
+            }
+
+            closeModal(projectModal, projectForm);
+            editingProjectId = null;
+
+            await refreshAllData();
+
+        } catch (error) {
+            console.error("Project save error:", error);
+            notify(error.message || "Unable to save project.");
+        }
+    });
+
+    projectTable?.addEventListener("click", async event => {
         const button = event.target.closest("button");
         if (!button) return;
 
-        const index = Number(button.dataset.index);
-        const project = projects[index];
+        const id = Number(button.dataset.id);
+        const project = getProjectById(id);
 
         if (!project) return;
 
@@ -329,199 +838,110 @@ document.addEventListener("DOMContentLoaded", function () {
             alert(
                 "Project Details\n\n" +
                 "Name: " + project.name + "\n" +
-                "Manager: " + project.manager + "\n" +
-                "Priority: " + project.priority + "\n" +
-                "Status: " + project.status + "\n" +
-                "Progress: " + project.progress + "%\n" +
+                "Manager: " + (project.manager_name || "-") + "\n" +
+                "Priority: " + priorityToUI(project.priority) + "\n" +
+                "Status: " + statusToUI(project.status) + "\n" +
+                "Progress: " + (project.progress || 0) + "%\n" +
                 "Deadline: " + formatDate(project.deadline) + "\n" +
-                "Description: " + (project.description || "No description available.")
+                "Description: " + (project.description || "-")
             );
         }
 
         if (button.classList.contains("edit-project")) {
-            editingIndex = index;
-
-            projectName.value = project.name;
-            projectManager.value = project.manager;
-            projectDeadline.value = project.deadline;
-            projectPriority.value = project.priority;
-            projectStatus.value = project.status;
-            projectDescription.value = project.description || "";
-
-            modalTitle.textContent = "Edit Project";
-            openProjectModal();
+            openProjectForm(project);
         }
 
         if (button.classList.contains("delete-project")) {
-            if (confirm(`Are you sure you want to delete "${project.name}"?`)) {
-                projects.splice(index, 1);
-                saveProjects();
-                renderProjects();
-                showDashboardMessage("Project deleted successfully.");
+            if (!confirm(`Delete project "${project.name}"?`)) return;
+
+            try {
+                await request(`/projects/${id}/`, {
+                    method: "DELETE"
+                });
+
+                notify("Project deleted successfully.");
+                await refreshAllData();
+
+            } catch (error) {
+                console.error(error);
+                notify(error.message || "Unable to delete project.");
             }
         }
     });
 
-    searchInput.addEventListener("input", renderProjects);
-    statusFilter.addEventListener("change", renderProjects);
-    priorityFilter.addEventListener("change", renderProjects);
+    $("projectSearch")?.addEventListener("input", renderProjects);
+    $("projectStatusFilter")?.addEventListener("change", renderProjects);
+    $("projectPriorityFilter")?.addEventListener("change", renderProjects);
 
-    renderProjects();
+    /* =========================================
+       TASK MANAGEMENT
+    ========================================= */
 
-});
+    const taskTable = $("tasksTableBody");
+    const taskModal = $("taskModal");
+    const taskForm = $("taskForm");
 
+    function updateAssigneeDropdown() {
+        const select = $("taskAssignee");
+        if (!select) return;
 
-/* =================================
-   ADMIN TASK MANAGEMENT + KANBAN
-================================= */
+        const selected = select.value;
 
-document.addEventListener("DOMContentLoaded", function () {
+        select.innerHTML =
+            '<option value="">Select Employee</option>';
 
-    const table = document.getElementById("tasksTableBody");
-    const modal = document.getElementById("taskModal");
-    const form = document.getElementById("taskForm");
+        members
+            .filter(member =>
+                member.role === "employee" && member.is_active
+            )
+            .forEach(member => {
+                const option = document.createElement("option");
+                option.value = member.id;
+                option.textContent = fullName(member);
+                select.appendChild(option);
+            });
 
-    if (!table || !modal || !form) return;
-
-    const createBtn = document.getElementById("createTaskBtn");
-    const closeBtn = document.getElementById("closeTaskModal");
-    const cancelBtn = document.getElementById("cancelTaskBtn");
-
-    const nameInput = document.getElementById("taskName");
-    const descriptionInput = document.getElementById("taskDescription");
-    const projectInput = document.getElementById("taskProject");
-    const assigneeInput = document.getElementById("taskAssignee");
-    const dueDateInput = document.getElementById("taskDueDate");
-    const priorityInput = document.getElementById("taskPriority");
-    const statusInput = document.getElementById("taskStatus");
-
-    const searchInput = document.getElementById("taskSearch");
-    const projectFilter = document.getElementById("taskProjectFilter");
-    const statusFilter = document.getElementById("taskStatusFilter");
-    const priorityFilter = document.getElementById("taskPriorityFilter");
-
-    const modalTitle = document.getElementById("taskModalTitle");
-    const noTasksMessage = document.getElementById("noTasksMessage");
-
-    // Kanban elements
-    const kanbanTodo = document.getElementById("kanbanTodo");
-    const kanbanProgress = document.getElementById("kanbanProgress");
-    const kanbanDone = document.getElementById("kanbanDone");
-
-    const kanbanTodoCount = document.getElementById("kanbanTodoCount");
-    const kanbanProgressCount = document.getElementById("kanbanProgressCount");
-    const kanbanDoneCount = document.getElementById("kanbanDoneCount");
-
-    let editingIndex = null;
-
-    const defaultTasks = [
-        {
-            name: "Design Homepage",
-            description: "Create the homepage design.",
-            project: "Website Redesign",
-            assignee: "John Smith",
-            priority: "High",
-            status: "In Progress",
-            dueDate: "2026-12-27"
-        },
-        {
-            name: "API Integration",
-            description: "Integrate the required APIs.",
-            project: "Mobile Application",
-            assignee: "Sarah Wilson",
-            priority: "Medium",
-            status: "Pending",
-            dueDate: "2027-01-05"
-        },
-        {
-            name: "Database Setup",
-            description: "Configure the project database.",
-            project: "CRM Development",
-            assignee: "Michael Brown",
-            priority: "High",
-            status: "Completed",
-            dueDate: "2026-12-20"
-        }
-    ];
-
-    let tasks = [];
-
-    try {
-        const savedTasks = localStorage.getItem("worksphereTasks");
-        tasks = savedTasks ? JSON.parse(savedTasks) : defaultTasks;
-        if (!Array.isArray(tasks)) tasks = defaultTasks;
-    } catch (error) {
-        tasks = defaultTasks;
+        select.value = selected;
     }
 
-    function saveTasks() {
-        localStorage.setItem("worksphereTasks", JSON.stringify(tasks));
+    function renderTaskStats() {
+        setText("totalTasksCount", tasks.length);
+
+        setText(
+            "inProgressTasksCount",
+            tasks.filter(t => t.status === "in_progress").length
+        );
+
+        setText(
+            "completedTasksCount",
+            tasks.filter(t => t.status === "completed").length
+        );
+
+        setText(
+            "pendingTasksCount",
+            tasks.filter(t => t.status === "pending").length
+        );
     }
-
-    function formatDate(date) {
-        if (!date) return "-";
-
-        const parsedDate = new Date(date + "T00:00:00");
-
-        if (isNaN(parsedDate.getTime())) return "-";
-
-        return parsedDate.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
-    }
-
-    function updateStats() {
-
-        document.getElementById("totalTasksCount").textContent = tasks.length;
-
-        document.getElementById("inProgressTasksCount").textContent =
-            tasks.filter(task => task.status === "In Progress").length;
-
-        document.getElementById("completedTasksCount").textContent =
-            tasks.filter(task => task.status === "Completed").length;
-
-        document.getElementById("pendingTasksCount").textContent =
-            tasks.filter(task => task.status === "Pending").length;
-    }
-
-    function createCell(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        return cell;
-    }
-
-
-    /* =================================
-       KANBAN BOARD RENDERING
-    ================================= */
 
     function renderKanban() {
-
-        if (!kanbanTodo || !kanbanProgress || !kanbanDone) return;
-
-        kanbanTodo.replaceChildren();
-        kanbanProgress.replaceChildren();
-        kanbanDone.replaceChildren();
-
         const columns = {
-            "Pending": kanbanTodo,
-            "In Progress": kanbanProgress,
-            "Completed": kanbanDone
+            pending: $("kanbanTodo"),
+            in_progress: $("kanbanProgress"),
+            completed: $("kanbanDone")
         };
 
         const counts = {
-            "Pending": 0,
-            "In Progress": 0,
-            "Completed": 0
+            pending: 0,
+            in_progress: 0,
+            completed: 0
         };
 
-        tasks.forEach((task, index) => {
+        Object.values(columns).forEach(column => {
+            if (column) column.replaceChildren();
+        });
 
+        tasks.forEach(task => {
             const column = columns[task.status];
-
-            // On Hold tasks are excluded from Kanban
             if (!column) return;
 
             counts[task.status]++;
@@ -529,10 +949,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const card = document.createElement("div");
             card.className = "kanban-card";
             card.draggable = true;
-            card.dataset.taskIndex = index;
+            card.dataset.taskId = task.id;
 
             const title = document.createElement("h5");
-            title.textContent = task.name || "Untitled Task";
+            title.textContent = task.title;
 
             const description = document.createElement("p");
             description.className = "kanban-card-description";
@@ -541,517 +961,451 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const project = document.createElement("p");
             project.className = "kanban-card-project";
-            project.textContent = "Project: " + (task.project || "-");
+            project.textContent =
+                "Project: " + (task.project_name || "-");
 
             const meta = document.createElement("div");
             meta.className = "kanban-card-meta";
 
             const assignee = document.createElement("span");
             assignee.className = "kanban-card-assignee";
-            assignee.textContent = task.assignee || "Unassigned";
+            assignee.textContent =
+                task.assigned_to_name || "Unassigned";
 
             const priority = document.createElement("span");
             priority.className =
-                "kanban-card-priority " +
-                (task.priority || "medium").toLowerCase();
-
-            priority.textContent = task.priority || "Medium";
+                "kanban-card-priority " + task.priority;
+            priority.textContent = priorityToUI(task.priority);
 
             const dueDate = document.createElement("span");
             dueDate.className = "kanban-card-date";
-            dueDate.textContent = "Due: " + formatDate(task.dueDate);
+            dueDate.textContent =
+                "Due: " + formatDate(task.deadline);
 
             meta.append(assignee, priority);
 
-            card.append(title, description, project, meta, dueDate);
+            card.append(
+                title,
+                description,
+                project,
+                meta,
+                dueDate
+            );
 
             column.appendChild(card);
         });
 
-        // Update counts
-        kanbanTodoCount.textContent = counts["Pending"];
-        kanbanProgressCount.textContent = counts["In Progress"];
-        kanbanDoneCount.textContent = counts["Completed"];
+        Object.entries(columns).forEach(([status, column]) => {
+            if (!column) return;
 
-        // Empty column messages
-        Object.values(columns).forEach(column => {
+            const countId = {
+                pending: "kanbanTodoCount",
+                in_progress: "kanbanProgressCount",
+                completed: "kanbanDoneCount"
+            }[status];
 
-            if (column.children.length === 0) {
+            setText(countId, counts[status]);
 
-                const emptyMessage = document.createElement("div");
-
-                emptyMessage.className = "kanban-empty";
-                emptyMessage.textContent = "No tasks here";
-
-                column.appendChild(emptyMessage);
+            if (!column.children.length) {
+                const empty = document.createElement("div");
+                empty.className = "kanban-empty";
+                empty.textContent = "No tasks here";
+                column.appendChild(empty);
             }
         });
     }
 
+    async function changeTaskStatus(taskId, status) {
+        try {
+            await request(`/tasks/${taskId}/`, {
+                method: "PATCH",
+                body: JSON.stringify({ status })
+            });
 
-    /* =================================
-       KANBAN DRAG AND DROP
-    ================================= */
+            await refreshAllData();
+            notify("Task status updated successfully.");
+
+        } catch (error) {
+            console.error(error);
+            notify(error.message || "Unable to update task status.");
+        }
+    }
 
     document.querySelectorAll(".kanban-cards").forEach(column => {
-
-        column.addEventListener("dragstart", function (event) {
-
+        column.addEventListener("dragstart", event => {
             const card = event.target.closest(".kanban-card");
-
             if (!card) return;
-
-            card.classList.add("dragging");
 
             event.dataTransfer.setData(
                 "text/plain",
-                card.dataset.taskIndex
+                card.dataset.taskId
             );
 
             event.dataTransfer.effectAllowed = "move";
+            card.classList.add("dragging");
         });
 
-        column.addEventListener("dragend", function (event) {
-
-            const card = event.target.closest(".kanban-card");
-
-            if (card) {
-                card.classList.remove("dragging");
-            }
+        column.addEventListener("dragend", event => {
+            event.target.closest(".kanban-card")
+                ?.classList.remove("dragging");
 
             column.classList.remove("drag-over");
         });
 
-        column.addEventListener("dragover", function (event) {
-
+        column.addEventListener("dragover", event => {
             event.preventDefault();
-
             column.classList.add("drag-over");
-
-            event.dataTransfer.dropEffect = "move";
         });
 
-        column.addEventListener("dragleave", function (event) {
-
+        column.addEventListener("dragleave", event => {
             if (!column.contains(event.relatedTarget)) {
                 column.classList.remove("drag-over");
             }
         });
 
-        column.addEventListener("drop", function (event) {
-
+        column.addEventListener("drop", async event => {
             event.preventDefault();
-
             column.classList.remove("drag-over");
 
-            const taskIndex = Number(
+            const taskId = Number(
                 event.dataTransfer.getData("text/plain")
             );
 
-            const newStatus = column.dataset.status;
+            const status = column.dataset.status;
 
-            if (
-                !Number.isInteger(taskIndex) ||
-                !tasks[taskIndex] ||
-                !["Pending", "In Progress", "Completed"].includes(newStatus)
-            ) {
-                return;
-            }
+            const validStatuses = [
+                "Pending",
+                "In Progress",
+                "Completed"
+            ];
 
-            if (tasks[taskIndex].status === newStatus) return;
+            if (!taskId || !validStatuses.includes(status)) return;
 
-            tasks[taskIndex].status = newStatus;
+            const apiStatus = taskStatusToAPI(status);
+            const task = tasks.find(t => t.id === taskId);
 
-            saveTasks();
-            renderTasks();
+            if (!task || task.status === apiStatus) return;
 
-            showDashboardMessage(
-                "Task moved to " + newStatus + " successfully!"
+            await changeTaskStatus(taskId, apiStatus);
+        });
+    });
+
+    function renderTasks() {
+        if (!taskTable) return;
+
+        taskTable.replaceChildren();
+
+        const search = ($("taskSearch")?.value || "")
+            .toLowerCase()
+            .trim();
+
+        const projectFilter = $("taskProjectFilter")?.value || "";
+        const statusFilter = $("taskStatusFilter")?.value || "";
+        const priorityFilter = $("taskPriorityFilter")?.value || "";
+
+        const filtered = tasks.filter(task => {
+            const name = (task.title || "").toLowerCase();
+            const assignee =
+                (task.assigned_to_name || "").toLowerCase();
+
+            return (
+                (name.includes(search) || assignee.includes(search)) &&
+                (!projectFilter ||
+                    task.project === Number(projectFilter)) &&
+                (!statusFilter ||
+                    statusToUI(task.status) === statusFilter) &&
+                (!priorityFilter ||
+                    priorityToUI(task.priority) === priorityFilter)
             );
         });
 
-    });
-
-
-    /* =================================
-       TASK TABLE RENDERING
-    ================================= */
-
-    function renderTasks() {
-
-        table.replaceChildren();
-
-        const search = searchInput.value.toLowerCase().trim();
-
-        const filteredTasks = tasks
-            .map((task, index) => ({ ...task, originalIndex: index }))
-            .filter(task =>
-                (task.name.toLowerCase().includes(search) ||
-                 task.assignee.toLowerCase().includes(search)) &&
-                (!projectFilter.value || task.project === projectFilter.value) &&
-                (!statusFilter.value || task.status === statusFilter.value) &&
-                (!priorityFilter.value || task.priority === priorityFilter.value)
-            );
-
-        filteredTasks.forEach(task => {
-
+        filtered.forEach(task => {
             const row = document.createElement("tr");
 
-            const nameCell = document.createElement("td");
+            const titleCell = document.createElement("td");
             const strong = document.createElement("strong");
-            strong.textContent = task.name;
-            nameCell.appendChild(strong);
+            strong.textContent = task.title;
+            titleCell.appendChild(strong);
+
+            const projectCell = createCell(task.project_name || "-");
+            const assigneeCell = createCell(task.assigned_to_name || "-");
 
             const priorityCell = document.createElement("td");
             const priorityBadge = document.createElement("span");
-            priorityBadge.className = "status-badge " + task.priority.toLowerCase();
-            priorityBadge.textContent = task.priority;
+
+            priorityBadge.className =
+                "status-badge " + task.priority;
+            priorityBadge.textContent = priorityToUI(task.priority);
             priorityCell.appendChild(priorityBadge);
 
             const statusCell = document.createElement("td");
             const statusBadge = document.createElement("span");
 
-            statusBadge.className = "status-badge " + (
-                task.status === "In Progress" ? "active" :
-                task.status === "Completed" ? "completed" : "pending"
-            );
-
-            statusBadge.textContent = task.status;
+            statusBadge.className =
+                "status-badge " +
+                getStatusClass(statusToUI(task.status));
+            statusBadge.textContent = statusToUI(task.status);
             statusCell.appendChild(statusBadge);
+
+            const deadlineCell = createCell(formatDate(task.deadline));
 
             const actionCell = document.createElement("td");
 
-            [
-                ["View", "view-task"],
-                ["Edit", "edit-task"],
-                ["Delete", "delete-task"]
-            ].forEach(([label, className]) => {
-
-                const button = document.createElement("button");
-
-                button.type = "button";
-                button.className = "table-action " + className;
-                button.textContent = label;
-                button.dataset.index = task.originalIndex;
-
-                actionCell.appendChild(button);
-            });
+            actionCell.append(
+                createButton("View", "view-task", task.id),
+                createButton("Edit", "edit-task", task.id),
+                createButton("Delete", "delete-task", task.id)
+            );
 
             row.append(
-                nameCell,
-                createCell(task.project),
-                createCell(task.assignee),
+                titleCell,
+                projectCell,
+                assigneeCell,
                 priorityCell,
                 statusCell,
-                createCell(formatDate(task.dueDate)),
+                deadlineCell,
                 actionCell
             );
 
-            table.appendChild(row);
+            taskTable.appendChild(row);
         });
 
-        noTasksMessage.hidden = filteredTasks.length !== 0;
+        if ($("noTasksMessage")) {
+            $("noTasksMessage").hidden = filtered.length > 0;
+        }
 
-        updateStats();
+        renderTaskStats();
         renderKanban();
     }
 
+    function openTaskForm(task = null) {
+        if (!taskForm || !taskModal) return;
 
-    /* =================================
-       TASK MODAL
-    ================================= */
+        taskForm.reset();
+        editingTaskId = task?.id || null;
 
-    function openModal() {
-        modal.hidden = false;
-        modal.classList.add("active");
+        setText(
+            "taskModalTitle",
+            task ? "Edit Task" : "Create New Task"
+        );
+
+        if (task) {
+            $("taskName").value = task.title || "";
+            $("taskDescription").value = task.description || "";
+            $("taskProject").value = task.project;
+            $("taskAssignee").value = task.assigned_to || "";
+            $("taskDueDate").value = task.deadline || "";
+            $("taskPriority").value = priorityToUI(task.priority);
+            $("taskStatus").value = statusToUI(task.status);
+        }
+
+        openModal(taskModal);
     }
 
-    function closeModal() {
-        modal.classList.remove("active");
-        modal.hidden = true;
-        form.reset();
-        editingIndex = null;
-        modalTitle.textContent = "Create New Task";
-    }
-
-    createBtn.addEventListener("click", function () {
-
-        form.reset();
-
-        editingIndex = null;
-        modalTitle.textContent = "Create New Task";
-
-        openModal();
+    $("createTaskBtn")?.addEventListener("click", () => {
+        openTaskForm();
     });
 
-    closeBtn.addEventListener("click", closeModal);
-    cancelBtn.addEventListener("click", closeModal);
+    $("closeTaskModal")?.addEventListener("click", () => {
+        closeModal(taskModal, taskForm);
+        editingTaskId = null;
+    });
 
-    modal.addEventListener("click", event => {
+    $("cancelTaskBtn")?.addEventListener("click", () => {
+        closeModal(taskModal, taskForm);
+        editingTaskId = null;
+    });
 
-        if (event.target === modal) {
-            closeModal();
+    taskModal?.addEventListener("click", event => {
+        if (event.target === taskModal) {
+            closeModal(taskModal, taskForm);
+            editingTaskId = null;
         }
     });
 
-
-    /* =================================
-       CREATE / UPDATE TASK
-    ================================= */
-
-    form.addEventListener("submit", function (event) {
-
+    taskForm?.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const taskData = {
-            name: nameInput.value.trim(),
-            description: descriptionInput.value.trim(),
-            project: projectInput.value,
-            assignee: assigneeInput.value,
-            priority: priorityInput.value,
-            status: statusInput.value,
-            dueDate: dueDateInput.value
+        const assigneeValue = $("taskAssignee").value;
+
+        const payload = {
+            title: $("taskName").value.trim(),
+            description: $("taskDescription").value.trim(),
+            project: Number($("taskProject").value),
+            assigned_to: assigneeValue ? Number(assigneeValue) : null,
+            deadline: $("taskDueDate").value || null,
+            priority: priorityToAPI($("taskPriority").value),
+            status: taskStatusToAPI($("taskStatus").value)
         };
 
-        if (editingIndex !== null) {
+        try {
+            if (editingTaskId) {
+                await request(`/tasks/${editingTaskId}/`, {
+                    method: "PATCH",
+                    body: JSON.stringify(payload)
+                });
 
-            tasks[editingIndex] = taskData;
+                notify("Task updated successfully.");
+            } else {
+                await request("/tasks/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
 
-            showDashboardMessage("Task updated successfully!");
+                notify("Task created successfully.");
+            }
 
-        } else {
+            closeModal(taskModal, taskForm);
+            editingTaskId = null;
 
-            tasks.push(taskData);
+            await refreshAllData();
 
-            showDashboardMessage("New task created successfully!");
+        } catch (error) {
+            console.error("Task save error:", error);
+            notify(error.message || "Unable to save task.");
         }
-
-        saveTasks();
-        renderTasks();
-        closeModal();
     });
 
-
-    /* =================================
-       TASK TABLE ACTIONS
-    ================================= */
-
-    table.addEventListener("click", function (event) {
-
+    taskTable?.addEventListener("click", async event => {
         const button = event.target.closest("button");
-
         if (!button) return;
 
-        const index = Number(button.dataset.index);
-        const task = tasks[index];
+        const id = Number(button.dataset.id);
+        const task = tasks.find(t => t.id === id);
 
         if (!task) return;
 
         if (button.classList.contains("view-task")) {
-
             alert(
-                "Task: " + task.name +
-                "\nDescription: " + (task.description || "No description") +
-                "\nProject: " + task.project +
-                "\nAssigned To: " + task.assignee +
-                "\nPriority: " + task.priority +
-                "\nStatus: " + task.status +
-                "\nDue Date: " + formatDate(task.dueDate)
+                "Task Details\n\n" +
+                "Title: " + task.title + "\n" +
+                "Project: " + (task.project_name || "-") + "\n" +
+                "Assigned To: " + (task.assigned_to_name || "-") + "\n" +
+                "Priority: " + priorityToUI(task.priority) + "\n" +
+                "Status: " + statusToUI(task.status) + "\n" +
+                "Deadline: " + formatDate(task.deadline) + "\n" +
+                "Description: " + (task.description || "-")
             );
         }
 
         if (button.classList.contains("edit-task")) {
-
-            editingIndex = index;
-
-            nameInput.value = task.name;
-            descriptionInput.value = task.description || "";
-            projectInput.value = task.project;
-            assigneeInput.value = task.assignee;
-            priorityInput.value = task.priority;
-            statusInput.value = task.status;
-            dueDateInput.value = task.dueDate;
-
-            modalTitle.textContent = "Edit Task";
-
-            openModal();
+            openTaskForm(task);
         }
 
         if (button.classList.contains("delete-task")) {
+            if (!confirm(`Delete task "${task.title}"?`)) return;
 
-            if (confirm("Are you sure you want to delete this task?")) {
+            try {
+                await request(`/tasks/${id}/`, {
+                    method: "DELETE"
+                });
 
-                tasks.splice(index, 1);
+                notify("Task deleted successfully.");
+                await refreshAllData();
 
-                saveTasks();
-                renderTasks();
-
-                showDashboardMessage("Task deleted successfully!");
+            } catch (error) {
+                console.error(error);
+                notify(error.message || "Unable to delete task.");
             }
         }
     });
 
+    $("taskSearch")?.addEventListener("input", renderTasks);
+    $("taskProjectFilter")?.addEventListener("change", renderTasks);
+    $("taskStatusFilter")?.addEventListener("change", renderTasks);
+    $("taskPriorityFilter")?.addEventListener("change", renderTasks);
 
-    /* =================================
-       TASK FILTERS
-    ================================= */
-
-    searchInput.addEventListener("input", renderTasks);
-    projectFilter.addEventListener("change", renderTasks);
-    statusFilter.addEventListener("change", renderTasks);
-    priorityFilter.addEventListener("change", renderTasks);
-
-    saveTasks();
-    renderTasks();
-
-});
-
-
-/* =================================
-   ADMIN TEAM MANAGEMENT
-================================= */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const table = document.getElementById("membersTableBody");
-    const modal = document.getElementById("memberModal");
-    const form = document.getElementById("memberForm");
-
-    if (!table || !modal || !form) return;
-
-    const addBtn = document.getElementById("addMemberBtn");
-    const closeBtn = document.getElementById("closeMemberModal");
-    const cancelBtn = document.getElementById("cancelMemberBtn");
-
-    const nameInput = document.getElementById("memberName");
-    const emailInput = document.getElementById("memberEmail");
-    const roleInput = document.getElementById("memberRole");
-    const statusInput = document.getElementById("memberStatus");
-    const projectsInput = document.getElementById("memberProjects");
-
-    const searchInput = document.getElementById("memberSearch");
-    const roleFilter = document.getElementById("memberRoleFilter");
-    const statusFilter = document.getElementById("memberStatusFilter");
-
-    const modalTitle = document.getElementById("memberModalTitle");
-    const noMembersMessage = document.getElementById("noMembersMessage");
-
-    const defaultMembers = [
-        {
-            name: "John Smith",
-            email: "john@example.com",
-            role: "Manager",
-            projects: 3,
-            status: "Active"
-        },
-        {
-            name: "Sarah Wilson",
-            email: "sarah@example.com",
-            role: "Manager",
-            projects: 2,
-            status: "Active"
-        },
-        {
-            name: "Michael Brown",
-            email: "michael@example.com",
-            role: "Employee",
-            projects: 2,
-            status: "Active"
-        }
-    ];
-
-    let members = [];
-    let editingIndex = null;
-
-    try {
-        const saved = localStorage.getItem("worksphereMembers");
-        members = saved ? JSON.parse(saved) : defaultMembers;
-
-        if (!Array.isArray(members)) members = defaultMembers;
-    } catch (error) {
-        members = defaultMembers;
-    }
-
-    function saveMembers() {
-        localStorage.setItem("worksphereMembers", JSON.stringify(members));
-    }
-
-    function createCell(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        return cell;
-    }
-
-    function updateMemberStats() {
-
-        document.getElementById("totalMembersCount").textContent = members.length;
-
-        document.getElementById("totalManagersCount").textContent =
-            members.filter(member => member.role === "Manager").length;
-
-        document.getElementById("totalEmployeesCount").textContent =
-            members.filter(member => member.role === "Employee").length;
-
-        document.getElementById("activeMembersCount").textContent =
-            members.filter(member => member.status === "Active").length;
-    }
+    /* =========================================
+       TEAM MEMBERS
+    ========================================= */
 
     function renderMembers() {
+        const table = $("membersTableBody");
+        if (!table) return;
 
         table.replaceChildren();
 
-        const search = searchInput.value.toLowerCase().trim();
+        const search = ($("memberSearch")?.value || "")
+            .toLowerCase()
+            .trim();
 
-        const filtered = members
-            .map((member, index) => ({ ...member, originalIndex: index }))
-            .filter(member =>
-                (member.name.toLowerCase().includes(search) ||
-                 member.email.toLowerCase().includes(search)) &&
-                (!roleFilter.value || member.role === roleFilter.value) &&
-                (!statusFilter.value || member.status === statusFilter.value)
+        const role = $("memberRoleFilter")?.value || "";
+        const status = $("memberStatusFilter")?.value || "";
+
+        const teamMembers = members.filter(member =>
+            member.role === "manager" ||
+            member.role === "employee"
+        );
+
+        const filtered = teamMembers.filter(member => {
+            const name = fullName(member).toLowerCase();
+            const email = (member.email || "").toLowerCase();
+
+            const memberRole =
+                member.role.charAt(0).toUpperCase() +
+                member.role.slice(1);
+
+            const memberStatus =
+                member.is_active ? "Active" : "Inactive";
+
+            return (
+                (name.includes(search) || email.includes(search)) &&
+                (!role || memberRole === role) &&
+                (!status || memberStatus === status)
             );
+        });
 
         filtered.forEach(member => {
-
             const row = document.createElement("tr");
 
             const nameCell = document.createElement("td");
             const strong = document.createElement("strong");
-            strong.textContent = member.name;
+            strong.textContent = fullName(member);
             nameCell.appendChild(strong);
 
+            const roleCell = createCell(
+                member.role.charAt(0).toUpperCase() +
+                member.role.slice(1)
+            );
+
             const statusCell = document.createElement("td");
-            const statusBadge = document.createElement("span");
+            const badge = document.createElement("span");
 
-            statusBadge.className = "status-badge " +
-                (member.status === "Active" ? "active" : "pending");
+            badge.className =
+                "status-badge " +
+                (member.is_active ? "active" : "pending");
 
-            statusBadge.textContent = member.status;
-            statusCell.appendChild(statusBadge);
+            badge.textContent =
+                member.is_active ? "Active" : "Inactive";
+
+            statusCell.appendChild(badge);
+
+            let assignedProjects = 0;
+
+            if (member.role === "manager") {
+                assignedProjects = projects.filter(
+                    project => project.manager === member.id
+                ).length;
+            } else {
+                assignedProjects = tasks
+                    .filter(task => task.assigned_to === member.id)
+                    .map(task => task.project)
+                    .filter((id, index, array) =>
+                        array.indexOf(id) === index
+                    ).length;
+            }
 
             const actionCell = document.createElement("td");
 
-            [
-                ["View", "view-member"],
-                ["Edit", "edit-member"],
-                ["Delete", "delete-member"]
-            ].forEach(([label, className]) => {
-
-                const button = document.createElement("button");
-
-                button.type = "button";
-                button.className = "table-action " + className;
-                button.textContent = label;
-                button.dataset.index = member.originalIndex;
-
-                actionCell.appendChild(button);
-            });
+            actionCell.appendChild(
+                createButton("View", "view-member", member.id)
+            );
 
             row.append(
                 nameCell,
                 createCell(member.email),
-                createCell(member.role),
-                createCell(member.projects),
+                roleCell,
+                createCell(assignedProjects),
                 statusCell,
                 actionCell
             );
@@ -1059,366 +1413,351 @@ document.addEventListener("DOMContentLoaded", function () {
             table.appendChild(row);
         });
 
-        noMembersMessage.hidden = filtered.length !== 0;
-
-        updateMemberStats();
-    }
-
-    function openModal() {
-        modal.hidden = false;
-        modal.classList.add("active");
-    }
-
-    function closeModal() {
-        modal.classList.remove("active");
-        modal.hidden = true;
-        form.reset();
-        editingIndex = null;
-        modalTitle.textContent = "Add Team Member";
-    }
-
-    addBtn.addEventListener("click", function () {
-
-        editingIndex = null;
-        form.reset();
-        projectsInput.value = 0;
-
-        modalTitle.textContent = "Add Team Member";
-
-        openModal();
-    });
-
-    closeBtn.addEventListener("click", closeModal);
-    cancelBtn.addEventListener("click", closeModal);
-
-    modal.addEventListener("click", function (event) {
-
-        if (event.target === modal) {
-            closeModal();
+        if ($("noMembersMessage")) {
+            $("noMembersMessage").hidden = filtered.length > 0;
         }
-    });
 
-    form.addEventListener("submit", function (event) {
+        setText("totalMembersCount", teamMembers.length);
 
-        event.preventDefault();
-
-        const memberData = {
-            name: nameInput.value.trim(),
-            email: emailInput.value.trim(),
-            role: roleInput.value,
-            status: statusInput.value,
-            projects: Number(projectsInput.value)
-        };
-
-        const duplicateEmail = members.some((member, index) =>
-            member.email.toLowerCase() === memberData.email.toLowerCase() &&
-            index !== editingIndex
+        setText(
+            "totalManagersCount",
+            teamMembers.filter(m => m.role === "manager").length
         );
 
-        if (duplicateEmail) {
-            showDashboardMessage("This email address is already registered.");
+        setText(
+            "totalEmployeesCount",
+            teamMembers.filter(m => m.role === "employee").length
+        );
+
+        setText(
+            "activeMembersCount",
+            teamMembers.filter(m => m.is_active).length
+        );
+    }
+
+    /* =========================================
+       TEAM DROPDOWN
+    ========================================= */
+
+    function updateTeamDropdown() {
+        const teamSelect = $("memberTeam");
+        const employeeSelect = $("memberEmployees");
+
+        if (!teamSelect || !employeeSelect) return;
+
+        teamSelect.replaceChildren();
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select Team";
+
+        teamSelect.appendChild(defaultOption);
+
+        teams.forEach(team => {
+            const option = document.createElement("option");
+
+            option.value = team.id;
+            option.textContent = team.name;
+
+            teamSelect.appendChild(option);
+        });
+
+        employeeSelect.replaceChildren();
+
+        members
+            .filter(member =>
+                member.role === "employee" && member.is_active
+            )
+            .forEach(member => {
+                const option = document.createElement("option");
+
+                option.value = member.id;
+                option.textContent =
+                    `${fullName(member)} (${member.email})`;
+
+                employeeSelect.appendChild(option);
+            });
+    }
+
+    /* =========================================
+       OPEN ADD MEMBER MODAL
+    ========================================= */
+
+    function openMemberModal() {
+        const modal = $("memberModal");
+        const form = $("memberForm");
+
+        if (!modal || !form) {
+            notify("Team assignment form is missing from admin-dashboard.html.");
             return;
         }
 
-        if (editingIndex !== null) {
+        form.reset();
+        updateTeamDropdown();
 
-            members[editingIndex] = memberData;
-
-            showDashboardMessage("Team member updated successfully.");
-
-        } else {
-
-            members.push(memberData);
-
-            showDashboardMessage("New team member added successfully.");
+        if (!teams.length) {
+            notify("No teams found. Please create a team first.");
+            return;
         }
 
-        saveMembers();
-        renderMembers();
-        closeModal();
-    });
-
-    table.addEventListener("click", function (event) {
-
-        const button = event.target.closest("button");
-
-        if (!button) return;
-
-        const index = Number(button.dataset.index);
-        const member = members[index];
-
-        if (!member) return;
-
-        if (button.classList.contains("view-member")) {
-
-            alert(
-                "Member Details\n\n" +
-                "Name: " + member.name +
-                "\nEmail: " + member.email +
-                "\nRole: " + member.role +
-                "\nAssigned Projects: " + member.projects +
-                "\nStatus: " + member.status
-            );
+        if (!members.some(member =>
+            member.role === "employee" && member.is_active
+        )) {
+            notify("No active registered employees available.");
+            return;
         }
 
-        if (button.classList.contains("edit-member")) {
-
-            editingIndex = index;
-
-            nameInput.value = member.name;
-            emailInput.value = member.email;
-            roleInput.value = member.role;
-            statusInput.value = member.status;
-            projectsInput.value = member.projects;
-
-            modalTitle.textContent = "Edit Team Member";
-
-            openModal();
-        }
-
-        if (button.classList.contains("delete-member")) {
-
-            if (confirm("Delete " + member.name + " from the team?")) {
-
-                members.splice(index, 1);
-
-                saveMembers();
-                renderMembers();
-
-                showDashboardMessage("Team member deleted successfully.");
-            }
-        }
-    });
-
-    searchInput.addEventListener("input", renderMembers);
-    roleFilter.addEventListener("change", renderMembers);
-    statusFilter.addEventListener("change", renderMembers);
-
-    saveMembers();
-    renderMembers();
-
-});
-
-
-/* =================================
-   ADMIN REPORTS & ANALYTICS
-================================= */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const reportsTableBody = document.getElementById("reportsTableBody");
-    const noReportsMessage = document.getElementById("noReportsMessage");
-    const refreshReportsBtn = document.getElementById("refreshReportsBtn");
-
-    if (!reportsTableBody) return;
-
-    function getReportData(key) {
-
-        try {
-            return JSON.parse(localStorage.getItem(key)) || [];
-        } catch (error) {
-            return [];
-        }
+        openModal(modal);
     }
 
-    function updateReports() {
+    $("addMemberBtn")?.addEventListener("click", openMemberModal);
 
-        const projects = getReportData("worksphereProjects");
-        const tasks = getReportData("worksphereTasks");
+    /* =========================================
+       CLOSE ADD MEMBER MODAL
+    ========================================= */
+
+    $("closeMemberModal")?.addEventListener("click", () => {
+        closeModal($("memberModal"), $("memberForm"));
+    });
+
+    $("cancelMemberBtn")?.addEventListener("click", () => {
+        closeModal($("memberModal"), $("memberForm"));
+    });
+
+    $("memberModal")?.addEventListener("click", event => {
+        if (event.target === $("memberModal")) {
+            closeModal($("memberModal"), $("memberForm"));
+        }
+    });
+
+    /* =========================================
+       ASSIGN EMPLOYEES TO TEAM
+    ========================================= */
+
+    $("memberForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const teamId = Number($("memberTeam").value);
+
+        const selectedEmployeeIds = Array.from(
+            $("memberEmployees").selectedOptions
+        ).map(option => Number(option.value));
+
+        if (!teamId) {
+            notify("Please select a team.");
+            return;
+        }
+
+        if (!selectedEmployeeIds.length) {
+            notify("Please select at least one employee.");
+            return;
+        }
+
+        const selectedTeam = teams.find(
+            team => team.id === teamId
+        );
+
+        if (!selectedTeam) {
+            notify("Selected team was not found.");
+            return;
+        }
+
+        const existingMembers = Array.isArray(selectedTeam.members)
+            ? selectedTeam.members.map(Number)
+            : [];
+
+        const updatedMembers = [
+            ...new Set([
+                ...existingMembers,
+                ...selectedEmployeeIds
+            ])
+        ];
+
+        try {
+            await request(`/teams/${teamId}/`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                    members: updatedMembers
+                })
+            });
+
+            notify("Team members assigned successfully.");
+
+            closeModal($("memberModal"), $("memberForm"));
+
+            await refreshAllData();
+
+        } catch (error) {
+            console.error("Team member assignment error:", error);
+
+            notify(
+                error.message ||
+                "Unable to assign team members."
+            );
+        }
+    });
+
+    /* =========================================
+       VIEW MEMBER DETAILS
+    ========================================= */
+
+    $("membersTableBody")?.addEventListener("click", event => {
+        const button = event.target.closest(".view-member");
+        if (!button) return;
+
+        const member = getMemberById(button.dataset.id);
+        if (!member) return;
+
+        alert(
+            "Member Details\n\n" +
+            "Name: " + fullName(member) + "\n" +
+            "Email: " + member.email + "\n" +
+            "Role: " + member.role + "\n" +
+            "Status: " + (member.is_active ? "Active" : "Inactive")
+        );
+    });
+
+    $("memberSearch")?.addEventListener("input", renderMembers);
+    $("memberRoleFilter")?.addEventListener("change", renderMembers);
+    $("memberStatusFilter")?.addEventListener("change", renderMembers);
+
+    /* =========================================
+       REPORTS AND ANALYTICS
+    ========================================= */
+
+    function updateReports() {
+        const total = tasks.length;
+
+        const pending = tasks.filter(
+            t => t.status === "pending"
+        );
+
+        const inProgress = tasks.filter(
+            t => t.status === "in_progress"
+        );
+
+        const completed = tasks.filter(
+            t => t.status === "completed"
+        );
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const completedTasks = tasks.filter(
-            task => task.status === "Completed"
-        );
-
-        const pendingTasks = tasks.filter(
-            task => task.status === "Pending"
-        );
-
-        const inProgressTasks = tasks.filter(
-            task => task.status === "In Progress"
-        );
-
-        const overdueTasks = tasks.filter(task => {
-
-            if (!task.dueDate || task.status === "Completed") {
+        const overdue = tasks.filter(task => {
+            if (!task.deadline || task.status === "completed") {
                 return false;
             }
 
-            const dueDate = new Date(task.dueDate);
-            dueDate.setHours(0, 0, 0, 0);
-
-            return !isNaN(dueDate) && dueDate < today;
+            const date = new Date(task.deadline + "T00:00:00");
+            return date < today;
         });
 
         const activeProjects = projects.filter(
-            project => project.status === "In Progress"
+            p => p.status === "in_progress"
         );
 
-        const completionRate = tasks.length
-            ? Math.round((completedTasks.length / tasks.length) * 100)
+        const completionRate = total
+            ? Math.round((completed.length / total) * 100)
             : 0;
 
-        document.getElementById("reportTotalProjects").textContent =
-            projects.length;
+        setText("reportTotalProjects", projects.length);
+        setText("reportActiveProjects", activeProjects.length);
+        setText("reportTaskCompletion", completionRate + "%");
+        setText("reportOverdueTasks", overdue.length);
 
-        document.getElementById("reportActiveProjects").textContent =
-            activeProjects.length;
+        setText("reportPendingTasks", pending.length);
+        setText("reportInProgressTasks", inProgress.length);
+        setText("reportCompletedTasks", completed.length);
 
-        document.getElementById("reportTaskCompletion").textContent =
-            completionRate + "%";
+        setText("chartPendingCount", pending.length);
+        setText("chartProgressCount", inProgress.length);
+        setText("chartCompletedCount", completed.length);
 
-        document.getElementById("reportOverdueTasks").textContent =
-            overdueTasks.length;
+        const denominator = total || 1;
 
-        document.getElementById("reportPendingTasks").textContent =
-            pendingTasks.length;
-
-        document.getElementById("reportInProgressTasks").textContent =
-            inProgressTasks.length;
-
-        document.getElementById("reportCompletedTasks").textContent =
-            completedTasks.length;
-
-        // Chart counts
-        document.getElementById("chartPendingCount").textContent =
-            pendingTasks.length;
-
-        document.getElementById("chartProgressCount").textContent =
-            inProgressTasks.length;
-
-        document.getElementById("chartCompletedCount").textContent =
-            completedTasks.length;
-
-        // Chart percentages
-        const totalChartTasks = tasks.length || 1;
-
-        document.getElementById("chartPendingBar").style.width =
-            (pendingTasks.length / totalChartTasks) * 100 + "%";
-
-        document.getElementById("chartProgressBar").style.width =
-            (inProgressTasks.length / totalChartTasks) * 100 + "%";
-
-        document.getElementById("chartCompletedBar").style.width =
-            (completedTasks.length / totalChartTasks) * 100 + "%";
-
-        // Project performance table
-        reportsTableBody.replaceChildren();
-
-        if (projects.length === 0) {
-            noReportsMessage.hidden = false;
-            return;
+        if ($("chartPendingBar")) {
+            $("chartPendingBar").style.width =
+                pending.length / denominator * 100 + "%";
         }
 
-        noReportsMessage.hidden = true;
+        if ($("chartProgressBar")) {
+            $("chartProgressBar").style.width =
+                inProgress.length / denominator * 100 + "%";
+        }
+
+        if ($("chartCompletedBar")) {
+            $("chartCompletedBar").style.width =
+                completed.length / denominator * 100 + "%";
+        }
+
+        const table = $("reportsTableBody");
+        if (!table) return;
+
+        table.replaceChildren();
 
         projects.forEach(project => {
-
             const projectTasks = tasks.filter(
-                task => task.project === project.name
+                task => task.project === project.id
             );
 
-            const projectCompletedTasks = projectTasks.filter(
-                task => task.status === "Completed"
+            const completedCount = projectTasks.filter(
+                task => task.status === "completed"
             ).length;
 
             const progress = projectTasks.length
                 ? Math.round(
-                    (projectCompletedTasks / projectTasks.length) * 100
+                    completedCount / projectTasks.length * 100
                 )
-                : (project.status === "Completed" ? 100 : 0);
+                : project.progress || 0;
 
             const row = document.createElement("tr");
 
-            const values = [
-                project.name,
-                project.manager || "Not Assigned",
-                projectTasks.length,
-                projectCompletedTasks
-            ];
-
-            values.forEach(value => {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
-
-            const progressCell = document.createElement("td");
-
-            const progressWrapper = document.createElement("div");
-            progressWrapper.className = "report-progress";
-
-            const progressTrack = document.createElement("div");
-            progressTrack.className = "report-progress-bar";
-
-            const progressFill = document.createElement("div");
-            progressFill.className = "report-progress-fill";
-            progressFill.style.width = progress + "%";
-
-            progressTrack.appendChild(progressFill);
-
-            const progressText = document.createElement("span");
-            progressText.textContent = progress + "%";
-
-            progressWrapper.append(progressTrack, progressText);
-            progressCell.appendChild(progressWrapper);
+            row.append(
+                createCell(project.name),
+                createCell(project.manager_name || "Not assigned"),
+                createCell(projectTasks.length),
+                createCell(completedCount),
+                createCell(progress + "%")
+            );
 
             const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
 
-            const statusBadge = document.createElement("span");
-            statusBadge.className = "status-badge";
-            statusBadge.textContent = project.status || "Pending";
+            badge.className =
+                "status-badge " +
+                getStatusClass(statusToUI(project.status));
 
-            statusCell.appendChild(statusBadge);
+            badge.textContent = statusToUI(project.status);
 
-            row.append(progressCell, statusCell);
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
 
-            reportsTableBody.appendChild(row);
+            table.appendChild(row);
         });
+
+        if ($("noReportsMessage")) {
+            $("noReportsMessage").hidden = projects.length > 0;
+        }
     }
 
-    if (refreshReportsBtn) {
+    $("refreshReportsBtn")?.addEventListener("click", async () => {
+        try {
+            await refreshAllData();
+            notify("Reports refreshed successfully.");
+        } catch (error) {
+            notify(error.message || "Unable to refresh reports.");
+        }
+    });
 
-        refreshReportsBtn.addEventListener("click", function () {
-
-            updateReports();
-
-            if (typeof showDashboardMessage === "function") {
-                showDashboardMessage("Reports refreshed successfully!");
-            }
-        });
-    }
-
-    updateReports();
-
-});
-
-
-/* =================================
-   ADMIN SETTINGS MANAGEMENT
-================================= */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const profileForm = document.getElementById("adminSettingsForm");
-    const workspaceForm = document.getElementById("workspaceSettingsForm");
-    const notificationForm = document.getElementById("notificationSettingsForm");
-
-    if (!profileForm) return;
+    /* =========================================
+       SETTINGS
+    ========================================= */
 
     function loadSettings() {
-
-        let profile = {};
         let workspace = {};
         let notifications = {};
 
         try {
-            profile = JSON.parse(
-                localStorage.getItem("worksphereAdminSettings") || "{}"
-            );
-
             workspace = JSON.parse(
                 localStorage.getItem("worksphereWorkspaceSettings") || "{}"
             );
@@ -1428,57 +1767,88 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
         } catch (error) {
-            console.error("Unable to load admin settings.", error);
+            console.error("Unable to load preferences.", error);
         }
 
-        document.getElementById("adminName").value =
-            profile.name || "";
+        if ($("workspaceName")) {
+            $("workspaceName").value =
+                workspace.name || "WorkSphere";
+        }
 
-        document.getElementById("adminEmail").value =
-            profile.email || "";
+        if ($("workspaceTimezone")) {
+            $("workspaceTimezone").value =
+                workspace.timezone || "Asia/Kolkata";
+        }
 
-        document.getElementById("workspaceName").value =
-            workspace.name || "WorkSphere";
+        if ($("projectNotifications")) {
+            $("projectNotifications").checked =
+                notifications.project !== false;
+        }
 
-        document.getElementById("workspaceTimezone").value =
-            workspace.timezone || "Asia/Kolkata";
+        if ($("taskNotifications")) {
+            $("taskNotifications").checked =
+                notifications.task !== false;
+        }
 
-        document.getElementById("projectNotifications").checked =
-            notifications.project !== false;
-
-        document.getElementById("taskNotifications").checked =
-            notifications.task !== false;
-
-        document.getElementById("teamNotifications").checked =
-            notifications.team !== false;
+        if ($("teamNotifications")) {
+            $("teamNotifications").checked =
+                notifications.team !== false;
+        }
     }
 
-    // Save profile
-    profileForm.addEventListener("submit", function (event) {
-
+    $("adminSettingsForm")?.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const profile = {
-            name: document.getElementById("adminName").value.trim(),
-            email: document.getElementById("adminEmail").value.trim()
+        const fullNameValue = $("adminName").value.trim();
+        const emailValue = $("adminEmail").value.trim();
+
+        if (!fullNameValue || !emailValue) {
+            notify("Please fill in all profile details.");
+            return;
+        }
+
+        const nameParts = fullNameValue.split(/\s+/);
+
+        const payload = {
+            first_name: nameParts[0],
+            last_name: nameParts.slice(1).join(" "),
+            email: emailValue
         };
 
-        localStorage.setItem(
-            "worksphereAdminSettings",
-            JSON.stringify(profile)
-        );
+        try {
+            const response = await request(
+                "/accounts/profile/update/",
+                {
+                    method: "PATCH",
+                    body: JSON.stringify(payload)
+                }
+            );
 
-        showDashboardMessage("Profile settings saved successfully!");
+            currentUser = {
+                ...currentUser,
+                ...response.user
+            };
+
+            localStorage.setItem(
+                "worksphereCurrentUser",
+                JSON.stringify(currentUser)
+            );
+
+            updateUserDetails();
+            notify("Profile updated successfully.");
+
+        } catch (error) {
+            console.error("Profile update error:", error);
+            notify(error.message || "Unable to update profile.");
+        }
     });
 
-    // Save workspace preferences
-    workspaceForm.addEventListener("submit", function (event) {
-
+    $("workspaceSettingsForm")?.addEventListener("submit", event => {
         event.preventDefault();
 
         const workspace = {
-            name: document.getElementById("workspaceName").value.trim(),
-            timezone: document.getElementById("workspaceTimezone").value
+            name: $("workspaceName").value.trim(),
+            timezone: $("workspaceTimezone").value
         };
 
         localStorage.setItem(
@@ -1486,18 +1856,16 @@ document.addEventListener("DOMContentLoaded", function () {
             JSON.stringify(workspace)
         );
 
-        showDashboardMessage("Workspace preferences saved!");
+        notify("Workspace preferences saved in this browser.");
     });
 
-    // Save notification preferences
-    notificationForm.addEventListener("submit", function (event) {
-
+    $("notificationSettingsForm")?.addEventListener("submit", event => {
         event.preventDefault();
 
         const notifications = {
-            project: document.getElementById("projectNotifications").checked,
-            task: document.getElementById("taskNotifications").checked,
-            team: document.getElementById("teamNotifications").checked
+            project: $("projectNotifications").checked,
+            task: $("taskNotifications").checked,
+            team: $("teamNotifications").checked
         };
 
         localStorage.setItem(
@@ -1505,9 +1873,56 @@ document.addEventListener("DOMContentLoaded", function () {
             JSON.stringify(notifications)
         );
 
-        showDashboardMessage("Notification preferences saved!");
+        notify("Notification preferences saved in this browser.");
     });
 
+    /* =========================================
+       REFRESH ALL DATA
+    ========================================= */
+
+    async function refreshAllData() {
+        const results = await Promise.all([
+            request("/projects/"),
+            request("/tasks/"),
+            request("/accounts/users/"),
+            request("/dashboard/stats/"),
+            request("/teams/")
+        ]);
+
+        projects = isValidArray(results[0]);
+        tasks = isValidArray(results[1]);
+        members = isValidArray(results[2]);
+        teams = isValidArray(results[4]);
+
+        updateDashboardStats(results[3]);
+
+        updateManagerOptions();
+        updateAssigneeDropdown();
+        updateTeamDropdown();
+
+        renderProjects();
+        renderTasks();
+        renderMembers();
+        updateReports();
+    }
+
+    /* =========================================
+       INITIALIZE DASHBOARD
+    ========================================= */
+
     loadSettings();
+
+    const loaded = await loadInitialData();
+
+    if (loaded) {
+        updateManagerOptions();
+        updateAssigneeDropdown();
+        updateTeamDropdown();
+
+        renderProjects();
+        renderTasks();
+        renderMembers();
+        updateReports();
+    }
 
 });
