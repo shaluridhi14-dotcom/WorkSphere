@@ -7,7 +7,9 @@ from .views import (
     UserProfileAPIView,
     UserManagementAPIView,
     csrf_token,
-    ProfileUpdateAPIView
+    ProfileUpdateAPIView,
+    PasswordResetRequestAPIView,
+    PasswordResetConfirmAPIView,
 )
 
 urlpatterns = [
@@ -18,4 +20,14 @@ urlpatterns = [
     path('profile/', UserProfileAPIView.as_view(), name='profile'),
     path('users/', UserManagementAPIView.as_view(), name='user-management'),
     path('profile/update/', ProfileUpdateAPIView.as_view(), name='profile-update'),
+    path(
+    'password-reset/',
+    PasswordResetRequestAPIView.as_view(),
+    name='password-reset'
+),
+path(
+    'password-reset/confirm/',
+    PasswordResetConfirmAPIView.as_view(),
+    name='password-reset-confirm'
+),
 ]

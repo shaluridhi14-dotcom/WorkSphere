@@ -771,8 +771,9 @@ function showDashboardMessage(message) {
 }
 
 
+
 /* =========================================
-   FORGOT PASSWORD
+   FORGOT PASSWORD - DJANGO API
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -782,53 +783,62 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!forgotForm) return;
 
     const emailInput = document.getElementById("resetEmail");
-
-    const submitButton = forgotForm.querySelector(
-        "button[type='submit']"
-    );
-
+    const submitButton = forgotForm.querySelector("button[type='submit']");
 
     const message = document.createElement("div");
-
     message.className = "auth-message";
-
     message.setAttribute("role", "status");
-
     forgotForm.appendChild(message);
 
-
-    forgotForm.addEventListener("submit", function (event) {
+    forgotForm.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
         const email = emailInput.value.trim();
 
-
         if (!email || !emailInput.checkValidity()) {
-
-            message.className = "auth-message error";
-
-            message.textContent = "Please enter a valid email address.";
-
+            showMessage(
+                message,
+                "Please enter a valid email address.",
+                "#dc3545"
+            );
             return;
-
         }
 
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
 
-        // Email reset API is not implemented in the current backend.
-        message.className = "auth-message error";
+        try {
 
-        message.textContent =
-            "Password reset by email is not available yet. Please contact your Administrator.";
+            const data = await apiRequest("/accounts/password-reset/", {
+                method: "POST",
+                body: JSON.stringify({ email: email })
+            });
 
-        if (submitButton) {
+            showMessage(
+                message,
+                data.message,
+                "#198754"
+            );
+
+        } catch (error) {
+
+            showMessage(
+                message,
+                error.message || "Unable to process your request.",
+                "#dc3545"
+            );
+
+        } finally {
+
             submitButton.disabled = false;
+            submitButton.textContent = "Send Reset Link";
+
         }
 
     });
 
 });
-
 
 /* =========================================
    SINGLE SIGN-ON
@@ -883,6 +893,107 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (submitButton) {
             submitButton.disabled = false;
+        }
+
+    });
+
+});
+
+/* =========================================
+   RESET PASSWORD - DJANGO API
+========================================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const resetForm = document.getElementById("resetPasswordForm");
+
+    if (!resetForm) return;
+
+    const newPassword = document.getElementById("newPassword");
+    const confirmPassword = document.getElementById("confirmNewPassword");
+
+    const submitButton = resetForm.querySelector("button[type='submit']");
+
+    const message = document.createElement("div");
+    message.className = "auth-message";
+    message.setAttribute("role", "status");
+    resetForm.appendChild(message);
+
+    const params = new URLSearchParams(window.location.search);
+
+    const uid = params.get("uid");
+    const token = params.get("token");
+
+    if (!uid || !token) {
+
+        submitButton.disabled = true;
+
+        showMessage(
+            message,
+            "Invalid or incomplete password reset link.",
+            "#dc3545"
+        );
+
+        return;
+    }
+
+    resetForm.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        if (newPassword.value !== confirmPassword.value) {
+
+            showMessage(
+                message,
+                "Passwords do not match.",
+                "#dc3545"
+            );
+
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Resetting...";
+
+        try {
+
+            const data = await apiRequest(
+                "/accounts/password-reset/confirm/",
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        uid: uid,
+                        token: token,
+                        new_password: newPassword.value
+                    })
+                }
+            );
+
+            showMessage(
+                message,
+                data.message,
+                "#198754"
+            );
+
+            resetForm.reset();
+
+            setTimeout(function () {
+                window.location.href = "login.html";
+            }, 2000);
+
+        } catch (error) {
+
+            showMessage(
+                message,
+                error.message || "Password reset failed.",
+                "#dc3545"
+            );
+
+        } finally {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "Reset Password";
+
         }
 
     });
